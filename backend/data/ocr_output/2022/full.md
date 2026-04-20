@@ -1,0 +1,315 @@
+# 全国硕士研究生入学统一考试
+
+# 计算机科学与技术学科联考
+
+# 2022年全国硕士研究生招生考试计算机学科专业基础试题
+
+（科目代码：408）
+
+# 考生注意事项
+
+1．答题前，考生在试题册指定位置上填写考生编号和考生姓名；在答题卡指定位置上填写报考单位、考生姓名和考生编号，并涂写考生编号信息点。
+
+2．考生须把试题册上的“试卷条形码”黏贴条取下，黏贴在答题卡的“试卷条形码黏贴位置”框中，不按规定黏贴条形码而影响评卷结果的，责任由考生自负。
+
+3．选择题的答案必须涂写在答题卡和相应题号的选项上，非选择题的答案必须书写在答题卡指定位置的边框区城内，超出答题区域书写的答案无效；在草稿纸、试题册上答题无效。
+
+4．填（书）写部分必须使用黑色字迹签字笔书写，字迹工整、笔迹清楚；涂写部分必须使用2B铅笔涂写。
+
+5．考试结束，将答题卡和试题册按规定交回。
+
+（以下信息考生必须认真填写）  
+
+<table><tr><td rowspan=1 colspan=1>考生编号</td></tr><tr><td rowspan=1 colspan=1>考生姓名</td></tr></table>
+
+# 一、单项选择题： $0 1 { \sim } 4 0$ 小题，每小题2分，共80分。下列每题给出的四个选项中，只有一个选项是最符合题目要求的。
+
+01．下列程序段的时间复杂度是（）。
+
+int sum=0;  
+for(inti=1;i<n;i\*=2)for（intj=o；j<i；j++）sum++；
+
+A. O(log n) B.O(n) C. $O \left( n \log n \right)$ D. $O ( n ^ { 2 } )$
+
+02．给定有限符号集S，in和out均为S中所有元素的任意排列。对于初始为空的栈ST，下列叙述中，正确的是（）。
+
+A．若in是ST的入栈序列，则不能判断out是否为其可能的出栈序列B．若out是ST的出栈序列，则不能判断in是否为其可能的入栈序列C．若in是ST的入栈序列，out是对应in的出栈序列，则in与out一定不同D．若in是ST的入栈序列，out是对应in的出栈序列，则in与out可能互为倒序
+
+03．若结点p与q在二叉树T的中序遍历序列中相邻，且p在q之前，则下列p与 $\mathfrak { q }$ 的关系中，不可能的是（）。
+
+I.q是p的双亲 ⅡI．.q是p的右孩子III.q是 $\mathfrak { p }$ 的右兄弟 IV．q是p的双亲的双亲
+
+A.仅I B.仅Ⅲ C.仅I、Ⅲ D.仅I、I．若三叉树T中有 244个结点（叶结点的高度为1)，则T的高度至少是（）。
+
+A.8 B.7 C.6 D.5
+
+05．对任意给定的含 $n$ （ $n > 2 )$ 个字符的有限集S，用二叉树表示S的哈夫曼编码集和定长编码集，分别得到二叉树 T1和T2。下列叙述中，正确的是（）。
+
+A．T1与T2的结点数相同 B．T1的高度大于T2的高度  
+C．出现频次不同的字符在T1中处于不同的层  
+D．出现频次不同的字符在T2中处于相同的层
+
+06．对于无向图 $\mathbf { G } = \left( \mathrm { V } , \mathrm { E } \right)$ ，下列选项中，正确的是（）。
+
+A.当 $| \mathrm { V } | { > } | \mathrm { E } |$ 时， $\mathbf { G }$ 一定是连通的B.当 $| \mathrm { V } | { < } | \mathrm { E } |$ 时，G一定是连通的C.当 $\lvert \mathrm { v } \rvert { = } \lvert \mathrm { E } \rvert { - } 1$ 时， $\mathbf { G }$ 一定是不连通的D.当 $\lvert \mathrm { V } \rvert { > } \lvert \mathrm { E } \rvert { + } 1$ 时， $\mathbf { G }$ 一定是不连通的
+
+07．下图是一个有10个活动的AOE网，时间余量最大的活动是（）。
+
+A.c B.g C.h D. j
+
+![](images/adf3f9ec244f79bd7c28e8bcaec73ff193ca7155a80057cf74c113b9c468d2aa.jpg)
+
+08．在下图所示的5阶B树 $\mathrm { T }$ 中，删除关键字260之后需要进行必要的调整，得到新的B树T1。下列选项中，不可能是T1根结点中关键字序列的是（）。
+
+6090260350 3050 708085 100110 280300 400500
+
+A.60,90,280 B．60,90,350   
+C.60,85,110,350 D．60,90,110,350
+
+09．下列因素中，影响散列（哈希）方法平均查找长度的是（）。
+
+I．装填因子 II．散列函数 III．冲突解决策略A.仅I、I B.仅I、II C.仅II、ⅢI D.I、II、II
+
+10.使用二路归并排序对含 $\pmb { n }$ 个元素的数组M进行排序时，二路归并操作的功能是（．）。
+
+A．将两个有序表合并为一个新的有序表B．将M划分为两部分，两部分的元素个数大致相等C.将 $\mathbf { M }$ 划分为 $\pmb { n }$ 个部分，每个部分中仅含有一个元素D．将M划分为两部分，一部分元素的值均小于另一部分元素的值
+
+11．对数据进行排序时，若采用直接插入排序而不采用快速排序，则可能的原因是（）
+
+I．大部分元素已有序 ⅡI．待排序元素数量很少III．要求空间复杂度为 $O ( 1 )$ IV．要求排序算法是稳定的
+
+A.仅I、Ⅱ B．仅I、IV C.仅I、II、IVD.I、II、III、IV
+
+12．某计算机主频为 $1 \ G H z$ ，程序P运行过程中，共执行了10000 条指令，其中， $8 0 \%$ 的指令执行平均需1个时钟周期， $20 \%$ 的指令执行平均需10 个时钟周期。程序P 的平均CPI和 CPU执行时间分别是（）。
+
+A. 2.8, $2 8 \mu \mathrm { s }$ B.28, $2 8 ~ { \mu \mathrm { s } }$ C. 2.8,28 ms D. 28,28 ms
+
+13．32位补码所能表示的整数范围是（）。
+
+A. ${ - 2 ^ { 3 2 } } { \sim } 2 ^ { 3 1 } { - 1 }$ B. ${ - 2 ^ { 3 1 } } { \sim } 2 ^ { 3 1 } { - 1 }$ C. $- 2 ^ { 3 2 } { \sim } 2 ^ { 3 2 } { - } 1$ D. $- 2 ^ { 3 1 } { \sim } 2 ^ { 3 2 } - 1$
+
+14. $- 0 . 4 3 7 5$ 的IEEE 754单精度浮点数表示为（）。
+
+A．BEE0 0000H B．BF600000H C.BF700000H D．COE0 0000H
+
+15．某计算机主存地址为24位，采用分页虚拟存储管理方式，虚拟地址空间大小为4GB，页大小为4KB，按字节编址。某进程的页表部分内容如下表所示。
+
+<table><tr><td>虚页号</td><td>实页号（页框号）</td><td>存在位</td></tr><tr><td rowspan="2">82</td><td>024H</td><td>0</td></tr><tr><td>…</td><td>…</td></tr><tr><td>： 129</td><td>180H</td><td>1</td></tr><tr><td>130</td><td>018H</td><td>1</td></tr></table>
+
+当CPU访问虚拟地址0008 2840H时，虚-实地址转换的结果是（）。
+
+A．得到主存地址024840H B．得到主存地址180840HC．得到主存地址018840H D．检测到缺页异常
+
+16．若计算机主存地址为32位，按字节编址，某Cache的数据区容量为 ${ } _ { 3 2 \tt K B }$ ，主存块大小为64B，采用8路组相联映射方式，该Cache中比较器的个数和位数分别为（）。
+
+A. 8,20 B.8,23 C. 64,20 D. 64,23
+
+17.某内存条包含8个 $8 1 9 2 \times 8 1 9 2 \times 8$ 位的DRAM芯片，按字节编址，支持突发（burst）传送方式，对应存储器总线宽度为64位，每个DRAM芯片内有一个行缓冲区（row buffer)。下列关于该内存条的叙述中，不正确的是（）。
+
+A．内存条的容量为 ${ 5 1 2 } \mathbf { M } \mathbf { B }$ B．采用多模块交叉编址方式C．芯片的地址引脚为26位 D．芯片内行缓冲有 $8 1 9 2 \times 8$ 位
+
+18．下列选项中，属于指令集体系结构（ISA）规定的内容是（）。
+
+I．指令字格式和指令类型 II.CPU的时钟周期III.通用寄存器个数和位数 IV．加法器的进位方式A.仅I、I B.仅I、Ⅲ C.仅I、IV D.仅I、I、IV
+
+19．设计某指令系统时，假设采用16位定长指令字格式，操作码使用扩展编码方式，地址码为6位，包含零地址、一地址和二地址3种格式的指令。若二地址指令有12条，一地址指令有254条，则零地址指令的条数最多为（）。
+
+A.0 B.2 C.64 D.128)．将高级语言源程序转换为可执行目标文件的主要过程是（：）。
+
+A．预处理 $\twoheadrightarrow$ 编译 $\twoheadrightarrow$ 汇编 链接 B．预处理 $\twoheadrightarrow$ 汇编 $\twoheadrightarrow$ 编译 链扌
+
+C．预处理 $\twoheadrightarrow$ 编译 $\nrightarrow$ 链接 $\twoheadrightarrow$ 汇编 D．预处理 $\twoheadrightarrow$ 汇编 $\twoheadrightarrow$ 链接 $\twoheadrightarrow$ 编译
+
+21．下列关于中断I/O方式的叙述中，不正确的是（）。
+
+A．适用于键盘、针式打印机等字符型设备B．外设和主机之间的数据传送通过软件完成C．外设准备数据的时间应小于中断处理时间D．外设为某进程准备数据时CPU可运行其他进程
+
+22．下列关于并行处理技术的叙述中，不正确的是（）。
+
+A．多核处理器属于MIMD结构 B．向量处理器属于.SIMD结构  
+C．硬件多线程技术只可用于多核处理器  
+D．SMP中所有处理器共享单一物理地址空间
+
+23．下列关于多道程序系统的叙述中，不正确的是（）。
+
+A．支持进程的并发执行 B．不必支持虚拟存储管理C．需要实现对共享资源的管理 D．进程数越多CPU利用率越高
+
+24．下列选项中，需要在操作系统进行初始化过程中创建的是（）。
+
+A．中断向量表 B．文件系统的根目录C．硬盘分区表 D．文件系统的索引结点表
+
+25．进程P0、P1、P2和P3进入就绪队列的时刻、优先级（值越小优先权越高）及CPU执行时间如下表所示。
+
+<table><tr><td rowspan=1 colspan=1>进程</td><td rowspan=1 colspan=1>进入就绪队列的时刻</td><td rowspan=1 colspan=1>优先级</td><td rowspan=1 colspan=1>CPU执行时间</td></tr><tr><td rowspan=1 colspan=1>P0</td><td rowspan=1 colspan=1>0ms</td><td rowspan=1 colspan=1>15</td><td rowspan=1 colspan=1>100 ms</td></tr><tr><td rowspan=1 colspan=1>P1</td><td rowspan=1 colspan=1>10ms</td><td rowspan=1 colspan=1>20</td><td rowspan=1 colspan=1>60 ms</td></tr><tr><td rowspan=1 colspan=1>P2</td><td rowspan=1 colspan=1>10 ms</td><td rowspan=1 colspan=1>10</td><td rowspan=1 colspan=1>20 ms</td></tr><tr><td rowspan=1 colspan=1>P3</td><td rowspan=1 colspan=1>15ms</td><td rowspan=1 colspan=1>6</td><td rowspan=1 colspan=1>10ms</td></tr></table>
+
+若系统采用基于优先权的抢占式进程调度算法，则从0ms时刻开始调度，到4个进程都运行结束为止，发生进程调度的总次数为（）。
+
+A.4 B.5 C.6 D.7
+
+26．系统中有三个进程P0、P1、P2及三类资源A、B、C。若某时刻系统分配资源的情况如下表所示，则此时系统中存在的安全序列的个数为（）。
+
+<table><tr><td rowspan=2 colspan=1>进程</td><td rowspan=1 colspan=3>已分配资源数</td><td rowspan=1 colspan=3>尚需资源数</td><td rowspan=1 colspan=3>可用资源数</td></tr><tr><td rowspan=1 colspan=1>A</td><td rowspan=1 colspan=1>B</td><td rowspan=1 colspan=1>C</td><td rowspan=1 colspan=1>A</td><td rowspan=1 colspan=1>B</td><td rowspan=1 colspan=1>C</td><td rowspan=1 colspan=1>A</td><td rowspan=1 colspan=1>B</td><td rowspan=1 colspan=1>C</td></tr><tr><td rowspan=1 colspan=1>P0</td><td rowspan=1 colspan=1>2</td><td rowspan=1 colspan=1>0</td><td rowspan=1 colspan=1>1</td><td rowspan=1 colspan=1>0</td><td rowspan=1 colspan=1>2</td><td rowspan=1 colspan=1>1</td><td rowspan=3 colspan=1>1</td><td rowspan=3 colspan=1>3</td><td rowspan=3 colspan=1>2</td></tr><tr><td rowspan=1 colspan=1>P1</td><td rowspan=1 colspan=1>0</td><td rowspan=1 colspan=1>2</td><td rowspan=1 colspan=1>0</td><td rowspan=1 colspan=1>1</td><td rowspan=1 colspan=1>2</td><td rowspan=1 colspan=1>3</td></tr><tr><td rowspan=1 colspan=1>P2</td><td rowspan=1 colspan=1>1</td><td rowspan=1 colspan=1>0</td><td rowspan=1 colspan=1>1</td><td rowspan=1 colspan=1>0</td><td rowspan=1 colspan=1>1</td><td rowspan=1 colspan=1>3</td></tr></table>
+
+A.1 B.2 C.3 D.4
+
+27．下列关于CPU 模式的叙述中，正确的是（）。
+
+A．CPU处于用户态时只能执行特权指令B．CPU处于内核态时只能执行特权指令C．CPU处于用户态时只能执行非特权指令D．CPU处于内核态时只能执行非特权指令
+
+28．下列事件或操作中，可能导致进程P由执行态变为阻塞态的是（）。
+
+I．进程P读文件 ⅡI．进程P的时间片用完II.．进程P申请外设 IV．进程P执行信号量的waitO操作A．仅I、IV B.仅Ⅱ、 C．仅II、IV D．仅I、III、IV
+
+29．某进程访问的页b不在内存中，导致产生缺页异常，该缺页异常处理过程中不一定包含的操作是（）。
+
+A．淘汰内存中的页 B．建立页号与页框号的对应关系C．将页b从外存读入内存 D．修改页表中页b对应的存在位
+
+30．下列选项中，不会影响系统缺页率的是（）。
+
+A．页置换算法 B．工作集的大小C．进程的数量 D．页缓冲队列的长度
+
+31.执行系统调用的过程涉及下列操作，其中由操作系统完成的是（）。
+
+I．保存断点和程序状态字 ⅡI.保存通用寄存器的内容III.执行系统调用服务例程 IV．将CPU模式改为内核态
+
+A.仅I、IⅢI B.仅I、I C.仅II、IV D．仅I、II、IV
+
+32．下列关于驱动程序的叙述中，不正确的是（）。
+
+A．驱动程序与I/O控制方式无关B．初始化设备是由驱动程序控制完成的C．进程在执行驱动程序时可能进入阻塞态D．读/写设备的操作是由驱动程序控制完成的
+
+33．在-ISO/OSI参考模型中，实现两个相邻结点间流量控制功能的是（）。
+
+A．物理层 B．数据链路层 C．网络层 D．传输层
+
+34．在一条带宽为 $2 0 0 \mathrm { k H z }$ 的无噪声信道上，若采用4个幅值的ASK调制，则该信道的最大数据传输速率是（）。
+
+A. 200 kbps B. 400 kbps C. 800 kbps D. 1600 kbps
+
+35：若某主机的IP地址是183.80.72.48，子网掩码是255.255.192.0，则该主机所在网络的网丝址是（）。
+
+A. 183.80.0.0 B. 183.80.64.0 C. 183.80.72.0 D.183.80.192.(
+
+6．下图所示网络中的主机H的子网掩码与默认网关分别是（）。
+
+![](images/7eb59ebac2211877fe511fd2402ced2589caf551dfa3241be60478aa67d56082.jpg)
+
+A. 255,255.255.192,192.168.1.1 B. 255.255.255.192,192.168.1.62   
+C. 255.255.255.224,192.168.1.1 D. 255.255,255.224,192.168.1.62
+
+37．在 SDN 网络体系结构中，SDN 控制器向数据平面的 SDN 交换机下发流表时所使用的接口是(）。
+
+A．东向接口 B．南向接口 C．西向接口 D.北向接口
+
+38．假设主机甲和主机乙已建立一个TCP连接，最大段长 $\mathbf { M S S } = 1$ KB，甲一直有数据向乙发送，当甲的拥塞窗口为16KB时，计时器发生了超时，则甲的拥塞窗口再次增长到16KB所需要的时间至少是（）。
+
+A. 4 RTT、 B.5RTT C. 11 RTT D.16RTT
+
+39．假设客户C和服务器S已建立一个TCP连接，通信往返时间 $\mathrm { R T T } = 5 0 ~ \mathrm { m s }$ ，最长报文段寿命$\mathbf { M S L } = 8 0 0 \mathrm { m s }$ ，数据传输结束后，C主动请求断开连接。若从C主动向S发出FIN段时刻算起，则C和S进入CLOSED状态所需的时间至少分别是 $( ~ \cdot \cdot )$ 。
+
+A. 850 ms,50 ms B.1650 ms,50 ms C.850 ms,75 ms D.1650 ms,75:ms
+
+40．假设主机 $\mathbf { H }$ 通过HTTP/1.1请求浏览某Web 服务器S上的Web 页 news408.html，news408.html引用了同目录下的1幅图像，news408.html文件大小为1MSS（最大段长)，图像文件大小为3MSS，H访问S的往返时间 $\mathrm { R T T } = 1 0 \ \mathrm { m s }$ ，忽略HTTP响应报文的首部开销和TCP段传输时延。若H已完成域名解析，则从H请求与S建立TCP 连接时刻起，到接收到全部内容止，所需的时间至少是（）。
+
+A. 30 ms B.40 ms C. 50 ms D. 60 ms
+
+# 二、综合应用题： $4 1 { \sim } 4 7$ 小题，共70分。
+
+41.（13分）已知非空二叉树T的结点值均为正整数，采用顺序存储方式保存，数据结构定义如下：
+
+typedef struct // MAXSIZE为已定义常量int SqBiTNode[MAX_SIZE]; //保存二叉树结点值的数组int ElemNum; //实际占用的数组元素个数  
+SqBiTree;
+
+T 中不存在的结点在数组SqBiTNode中用-1表示。例如，对于下图所示的两棵非空二叉树T1和 T2,
+
+![](images/4f186ab4908eb8f9bf1568020b69cb7f72b158649205ade7a666ed541f2791dd.jpg)  
+二叉树T1
+
+![](images/309c4452172e324239fabc03a8e8747223f553daa7122bae39903d7d595d4499.jpg)  
+二叉树T2
+
+T1的存储结果如下：
+
+T1.SqBiTNode T1.ElemNum $= 1 0$
+
+<table><tr><td rowspan=1 colspan=1>40</td><td rowspan=1 colspan=1>25</td><td rowspan=1 colspan=1>60</td><td rowspan=1 colspan=1></td><td rowspan=1 colspan=1>30</td><td rowspan=1 colspan=1></td><td rowspan=1 colspan=1>80</td><td rowspan=1 colspan=1></td><td rowspan=1 colspan=1></td><td rowspan=1 colspan=1>27</td></tr></table>
+
+T2的存储结果如下：
+
+T2.SqBiTNodeT2.ElemNum $= 1 1$
+
+<table><tr><td rowspan=1 colspan=1>40</td><td rowspan=1 colspan=1>50</td><td rowspan=1 colspan=1>60</td><td rowspan=1 colspan=1></td><td rowspan=1 colspan=1>30</td><td rowspan=1 colspan=1></td><td rowspan=1 colspan=1></td><td rowspan=1 colspan=1></td><td rowspan=1 colspan=1></td><td rowspan=1 colspan=1></td><td rowspan=1 colspan=1>35</td></tr></table>
+
+请设计一个尽可能高效的算法，判定一棵采用这种方式存储的二叉树是否为二叉搜索树，若是，则返回true，否则，返回false。要求：
+
+1）给出算法的基本设计思想。
+
+2）根据设计思想，采用C或 $\mathbf { C } { \mathrm { + + } }$ 语言描述算法，关键之处给出注释。
+
+42.（10分）现有 $\pmb { n }$ $( n > 1 0 0 0 0 0 )$ ）个数保存在一维数组M中，需要查找M中最小的10个数。请回答下列问题。
+
+1）设计一个完成上述查找任务的算法，要求平均情况下的比较次数尽可能少，简述其算法思想（不需要程序实现）。  
+2）说明你所设计的算法平均情况下的时间复杂度和空间复杂度。
+
+43．（15分）某CPU中部分数据通路如题43图所示，其中，GPRs为通用寄存器组；FR为标志寄存器，用于存放ALU产生的标志信息；带箭头虚线表示控制信号，如控制信号Read、Write分别表示主存读、主存写，MDRin表示内部总线上数据写入MDR，MDRout表示MDR的内容送内部总线。
+
+![](images/2bd4eb5a1338447bfbc3ab08053d4d071e7e9f00b0904b36cbbeacfe8bf6f69b.jpg)  
+题43图
+
+请回答下列问题。
+
+1）设ALU的输入端A、B及输出端F的最高位分别为 $\mathbf { A } _ { 1 5 }$ 、 $\mathbf { B } _ { 1 5 }$ 及 $\mathbf { F } _ { 1 5 }$ ，FR中的符号标志和溢出标志分别为SF和OF，则SF的逻辑表达式是什么 $\bigcap { \big / } \mathbf { A }$ 加B、A减B时OF的逻辑表达式分别是什么？要求逻辑表达式的输入变量为 ${ \bf A } _ { 1 5 }$ 、 $\mathbf { B } _ { 1 5 }$ 及 $\mathbf { F } _ { 1 5 }$
+
+2）为什么要设置暂存器Y和Z？
+
+3）若GPRs的输入端rs、rd分别为所读、写的通用寄存器的编号，则GPRs中最多有多少个 通用寄存器？rs和rd来自图中的哪个寄存器？已知GPRs内部有一个地址译码器和一个多 路选择器，rd应连接地址译码器还是多路选择器？
+
+4）取指令阶段（不考虑PC增量操作）的控制信号序列是什么？若从发出主存读命令到主有读出数据并传送到MDR共需5个时钟周期，则取指令阶段至少需要几个时钟周期？
+
+5）图中控制信号由什么部件产生？图中哪些寄存器的输出信号会连到该部件的输入端？
+
+44.（8分）假设某磁盘驱动器中有4个双面盘片，每个盘面有20000个磁道，每个磁道有500个扇区，每个扇区可记录512字节的数据，盘片转速为7200RPM(转/分),平均寻道时间为5ms。请回答下列问题。
+
+1）每个扇区包含数据及其地址信息，地址信息分为3个字段。这3个字段的名称各是什么？对于该磁盘，各字段至少占多少位？
+
+2）一个扇区的平均访问时间约为多少？
+
+3）若采用周期挪用DMA方式进行磁盘与主机之间的数据传送，磁盘控制器中的数据缓冲区大小为64位，则在一个扇区读写过程中，DMA控制器向CPU发送了多少次总线请求？若CPU检测到DMA控制器的总线请求信号时也需要访问主存，则DMA控制器是否可以获得总线使用权？为什么？
+
+45.（7分）某文件系统的磁盘块大小为4KB，目录项由文件名和索引结点号构成，每个索引结点占256字节，其中包含直接地址项10个，一级、二级和三级间接地址项各1个，每个地址项占4字节。该文件系统中子目录stu的结构如题45(a)图所示，stu 包含子目录course 和文件doc，course子目录包含文件course1和course2。各文件的文件名、索引结点号、占用磁盘块的块号如题45(b)图所示。
+
+请回答下列问题。
+
+![](images/f511f0e3465d8ff6aede8bb471d9c9e520f1347ea31b712eaf0f0694e109938b.jpg)  
+题45(a)图
+
+1）目录文件stu 中每个目录项的内容是什么？
+
+2）文件doc占用的磁盘块的块号 $x$ 的值是多少？
+
+3）若目录文件course 的内容已在内存，则打开文件 course1 并将其读入内存，需要读几个磁盘块？说明理由。
+
+4）若文件course2的大小增长到 $6 \mathrm { M B }$ ，则为了存取course2需要使用该文件索引结点的哪几级间接地址项？说明理由。
+
+<table><tr><td rowspan=1 colspan=1>文件名</td><td rowspan=1 colspan=1>索引结点号</td><td rowspan=1 colspan=1>磁盘块号</td></tr><tr><td rowspan=1 colspan=1>stu</td><td rowspan=1 colspan=1>1</td><td rowspan=1 colspan=1>10</td></tr><tr><td rowspan=1 colspan=1>course</td><td rowspan=1 colspan=1>2</td><td rowspan=1 colspan=1>20</td></tr><tr><td rowspan=1 colspan=1>course1</td><td rowspan=1 colspan=1>10</td><td rowspan=1 colspan=1>30</td></tr><tr><td rowspan=1 colspan=1>course2</td><td rowspan=1 colspan=1>100</td><td rowspan=1 colspan=1>40</td></tr><tr><td rowspan=1 colspan=1>doc</td><td rowspan=1 colspan=1>10</td><td rowspan=1 colspan=1>x</td></tr></table>
+
+46．（8分）某进程的两个线程T1和T2并发执行A、B、C、D、E和F共6个操作，其中T1执行A、E和F，T2执行B、C和D。题46图表示上述6个操作的执行顺序所必须满足的约束：C在A和B完成后执行，D和E在C完成后执行，F在E完成后执行。请使用信号量的waitO、signalO操作描述T1和T2之间的同步关系，并说明所用信号量的作用及其初值。
+
+![](images/9438a207cb7fb78026646d852bae5529d5d0acae2d6aada24c84d7292bc119f0.jpg)  
+题45(b)图  
+题46图
+
+47．（9分）某网络拓扑如题47图所示，R为路由器，S为以太网交换机，AP是802.11接入点，路由器的E0接口和DHCP 服务器的IP地址配置如图中所示；H1与H2属于同一个广播域，但不属于同一个冲突域；H2和H3属于同一个冲突域；H4和H5已经接入网络，并通过DHCP动态获取了IP地址。现有路由器、100BaseT以太网交换机和100BaseT集线器（Hub）三类设备各若干台。
+
+![](images/65860ac20a015b6f5ee3b0dea7e380203151b697d47beca9a34931199a789804.jpg)  
+题47图
+
+请回答下列问题。
+
+1）设备1和设备2应该分别选择哪类设备？
+
+2）若信号传播速度为 $2 { \times } 1 0 ^ { 8 } \mathrm { m / s }$ ，以太网最小帧长为 $6 4 \mathrm { ~ \bf ~ B ~ }$ ，信号通过设备2时会产生额外的$1 . 5 1 ~ \mu \mathbf { s }$ 的时间延迟，则H2与H3之间可以相距的最远距离是多少？
+
+3）在H4 通过DHCP动态获取IP地址过程中，H4 首先发送了DHCP 报文M，M是哪种DHCP报文？路由器E0接口能否收到封装M的以太网帧？S向DHCP服务器转发的封装M的以太网帧的目的MAC地址是什么？
+
+4）若H4向H5发送一个IP分组P，则H5收到的封装P的802.11帧的地址1、地址2和地址3分别是什么？
