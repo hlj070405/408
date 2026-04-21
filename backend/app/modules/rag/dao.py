@@ -16,10 +16,18 @@ class RAGDAO:
         top_k: int = 5,
         knowledge_point_id: Optional[int] = None,
         subject: Optional[str] = None,
+        doc_type: Optional[str] = None,
+        owner_user_id: Optional[int] = None,
+        include_public: bool = True,
     ) -> list[dict]:
-        """基于向量相似度 + 知识点/科目过滤搜索知识片段"""
+        """基于向量相似度 + 多维过滤搜索知识片段。
+
+        Scope 语义：
+        - owner_user_id=None, include_public=True  -> 仅公共（真题/wiki）
+        - owner_user_id=<uid>, include_public=True -> 公共 + 该用户私有
+        - owner_user_id=<uid>, include_public=False -> 仅该用户私有
+        """
         embedding_str = "[" + ",".join(str(x) for x in embedding) + "]"
-        # 安全的 top_k 限制
         safe_top_k = min(max(int(top_k), 1), 100)
 
         params: dict = {"embedding": embedding_str, "top_k": safe_top_k}
@@ -31,6 +39,20 @@ class RAGDAO:
         if subject:
             conditions.append("kd.subject = :subject")
             params["subject"] = subject
+        if doc_type:
+            conditions.append("kd.doc_type = :doc_type")
+            params["doc_type"] = doc_type
+
+        # owner scope
+        if owner_user_id is not None and include_public:
+            conditions.append("(kd.owner_user_id IS NULL OR kd.owner_user_id = :owner_uid)")
+            params["owner_uid"] = owner_user_id
+        elif owner_user_id is not None and not include_public:
+            conditions.append("kd.owner_user_id = :owner_uid")
+            params["owner_uid"] = owner_user_id
+        elif owner_user_id is None and include_public:
+            conditions.append("kd.owner_user_id IS NULL")
+        # else: 无过滤
 
         where_clause = " AND ".join(conditions) if conditions else "1=1"
 
@@ -41,9 +63,14 @@ class RAGDAO:
                 kc.timestamp_start,
                 kc.timestamp_end,
                 kc.image_url,
+                kc.chunk_metadata,
+                kd.id AS document_id,
                 kd.title AS document_title,
                 kd.source_url,
                 kd.source_type,
+                kd.doc_type,
+                kd.owner_user_id,
+                kd.doc_metadata,
                 kd.knowledge_point_id,
                 kp.code AS knowledge_point_code,
                 kp.name AS knowledge_point_name,

@@ -8,21 +8,27 @@ class RAGQueryRequest(BaseModel):
     query: str
     subject: Optional[str] = None
     knowledge_point_id: Optional[int] = None
+    doc_type: Optional[str] = None           # real_exam_question / user_note / wiki
+    owner_user_id: Optional[int] = None      # 传入当前用户则搜其私有 + 公共
+    include_public: bool = True
     top_k: int = 5
-    include_video: bool = True
-    include_notes: bool = True
 
 
 class RAGChunkResult(BaseModel):
     chunk_id: int
+    document_id: int
     content: str
     score: float
-    source_url: Optional[str]
-    timestamp_start: Optional[int]
-    timestamp_end: Optional[int]
-    image_url: Optional[str]
+    source_url: Optional[str] = None
+    timestamp_start: Optional[int] = None
+    timestamp_end: Optional[int] = None
+    image_url: Optional[str] = None
     document_title: str
-    source_type: str = "bilibili"
+    source_type: str = "custom"
+    doc_type: str = "custom"
+    owner_user_id: Optional[int] = None
+    doc_metadata: Optional[dict] = None
+    chunk_metadata: Optional[dict] = None
     knowledge_point_code: Optional[str] = None
     knowledge_point_name: Optional[str] = None
 
@@ -51,14 +57,18 @@ class ChunkCreateRequest(BaseModel):
     timestamp_end: Optional[int] = None
     image_url: Optional[str] = None
     chunk_index: int = 0
+    chunk_metadata: Optional[dict] = None
 
 
 class DocumentImportRequest(BaseModel):
     title: str
-    subject: Optional[str] = None  # ds/co/os/cn
-    source_type: str = "custom"  # exam_explanation / user_note / wiki / custom
+    subject: Optional[str] = None                  # ds/co/os/cn
+    doc_type: str = "custom"                        # real_exam_question / user_note / wiki / custom
+    source_type: str = "custom"                     # pdf / md / image / bilibili ...
     source_url: Optional[str] = None
+    owner_user_id: Optional[int] = None             # null = 公共；用户笔记传 user_id
     knowledge_point_id: Optional[int] = None
+    doc_metadata: Optional[dict] = None
     chunks: list[ChunkCreateRequest] = Field(default_factory=list)
 
 

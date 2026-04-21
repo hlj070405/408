@@ -61,6 +61,9 @@ class RAGService:
             top_k=req.top_k,
             knowledge_point_id=req.knowledge_point_id,
             subject=req.subject,
+            doc_type=req.doc_type,
+            owner_user_id=req.owner_user_id,
+            include_public=req.include_public,
         )
         results = [RAGChunkResult(**r) for r in rows]
         return RAGQueryResponse(
@@ -77,10 +80,13 @@ class RAGService:
         # 1. 创建文档记录
         doc = KnowledgeDocument(
             title=req.title,
-            subject=req.subject or req.knowledge_point_id,
+            subject=req.subject,
+            doc_type=req.doc_type,
             source_type=req.source_type,
             source_url=req.source_url or "",
+            owner_user_id=req.owner_user_id,
             knowledge_point_id=req.knowledge_point_id,
+            doc_metadata=req.doc_metadata,
         )
         doc = await self.dao.insert_document(doc)
 
@@ -107,6 +113,7 @@ class RAGService:
                 timestamp_end=chunk_req.timestamp_end,
                 image_url=chunk_req.image_url,
                 chunk_index=chunk_req.chunk_index,
+                chunk_metadata=chunk_req.chunk_metadata,
             )
             chunks_to_add.append(chunk)
             created += 1
