@@ -91,7 +91,10 @@
       "image_desc": "二叉树示意图（根节点右侧有一棵二叉树）",
       "page_idx": 2,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2023/05.png"
+      ]
     },
     {
       "year": 2023,
@@ -595,7 +598,10 @@
       "image_desc": "分组交换网络：主机 H1 通过链路 L1 连到路由器 R，R 通过链路 L2 连到主机 H2",
       "page_idx": 5,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2023/33.png"
+      ]
     },
     {
       "year": 2023,
@@ -685,7 +691,10 @@
       "image_desc": "NAT 网络拓扑：Internet 连路由器 R1，R1 通过 195.123.0.34/30 接 NAT 路由器 R2（R2 内网侧 IP 192.168.0.1），R2 接主机 H（IP 192.168.0.3）",
       "page_idx": 5,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2023/38.png"
+      ]
     },
     {
       "year": 2023,
@@ -735,7 +744,10 @@
       "image_desc": "示例有向图：4 个顶点 a, b, c, d，边为 a→b, a→c, b→c, b→d, c→d, d→a",
       "page_idx": 6,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2023/41.png"
+      ]
     },
     {
       "year": 2023,
@@ -789,9 +801,12 @@
       "options": {},
       "has_image": true,
       "image_desc": "图 (a) 伪代码：lock/key 共享变量与 swap 指令进入临界区；图 (b) newSwap() 函数体",
-      "page_idx": 7,
+      "page_idx": 8,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2023/45.png"
+      ]
     },
     {
       "year": 2023,
@@ -819,7 +834,10 @@
       "image_desc": "网络拓扑：主机 H — 交换机 — 路由器 — Internet — FTP 服务器",
       "page_idx": 8,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2023/47.png"
+      ]
     }
   ]
 }

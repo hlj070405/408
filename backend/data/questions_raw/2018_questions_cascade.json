@@ -9,7 +9,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "若栈 $S_1$ 中保存整数，栈 $S_2$ 中保存运算符，函数 F() 依次执行下述各步操作：\n\n（1）从 $S_1$ 中依次弹出两个操作数 a 和 b；\n（2）从 $S_2$ 中弹出一个运算符 op；\n（3）执行相应的运算 b op a；\n（4）将运算结果压入 $S_1$ 中。\n\n假定 $S_1$ 的操作数依次为 5，8，3，2（2 在栈顶），$S_2$ 中的运算符依次是 *，-，+（+ 在栈顶）。调用 3 次 F() 后，$S_1$ 栈顶保存的值是_____。",
-      "options": {"A": "-15", "B": "15", "C": "-20", "D": "20"},
+      "options": {
+        "A": "-15",
+        "B": "15",
+        "C": "-20",
+        "D": "20"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 1,
@@ -22,7 +27,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "现有队列 Q 与栈 S，初始时 Q 中元素依次是 1，2，3，4，5，6（1 在队头），S 为空。若仅允许下列 3 种操作：①出队并输出出队元素；②出队并将出队元素入栈；③出栈并输出出栈元素，则不能得到的输出序列是_____。",
-      "options": {"A": "1，2，5，6，4，3", "B": "2，3，4，5，6，1", "C": "3，4，5，6，1，2", "D": "6，5，4，3，2，1"},
+      "options": {
+        "A": "1，2，5，6，4，3",
+        "B": "2，3，4，5，6，1",
+        "C": "3，4，5，6，1，2",
+        "D": "6，5，4，3，2，1"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 1,
@@ -35,7 +45,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "设有一个 12×12 的对称矩阵 $M$，将其上三角部分的元素 $m_{i,j}$（$1 \\leqslant i \\leqslant j \\leqslant 12$）按行优先存入 C 语言的一维数组 N 中，元素 $m_{6,6}$ 在 N 中的下标是_____。",
-      "options": {"A": "50", "B": "51", "C": "55", "D": "66"},
+      "options": {
+        "A": "50",
+        "B": "51",
+        "C": "55",
+        "D": "66"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 1,
@@ -48,7 +63,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "设一棵非空完全二叉树 T 的所有叶结点均位于同一层，且每个非叶结点都有 2 个子结点。若 T 有 k 个叶结点，则 T 的结点总数是_____。",
-      "options": {"A": "$2k-1$", "B": "$2k$", "C": "$k^2$", "D": "$2^k-1$"},
+      "options": {
+        "A": "$2k-1$",
+        "B": "$2k$",
+        "C": "$k^2$",
+        "D": "$2^k-1$"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 1,
@@ -89,7 +109,10 @@
       "image_desc": "二叉排序树结构图，节点 x1~x5",
       "page_idx": 1,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2018/06.png"
+      ]
     },
     {
       "year": 2018,
@@ -107,7 +130,10 @@
       "image_desc": "有向图，6 个顶点",
       "page_idx": 2,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2018/07.png"
+      ]
     },
     {
       "year": 2018,
@@ -115,7 +141,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "高度为 5 的 3 阶 B 树含有的关键字个数至少是_____。",
-      "options": {"A": "15", "B": "31", "C": "62", "D": "242"},
+      "options": {
+        "A": "15",
+        "B": "31",
+        "C": "62",
+        "D": "242"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 2,
@@ -128,7 +159,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "现有长度为 7、初始为空的散列表 HT，散列函数 $H(k) = k \\% 7$，用线性探测再散列法解决冲突。将关键字 22，43，15 依次插入到 HT 后，查找成功的平均查找长度是_____。",
-      "options": {"A": "1.5", "B": "1.6", "C": "2", "D": "3"},
+      "options": {
+        "A": "1.5",
+        "B": "1.6",
+        "C": "2",
+        "D": "3"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 2,
@@ -141,7 +177,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "对初始数据序列 (8, 3, 9, 11, 2, 1, 4, 7, 5, 10, 6) 进行希尔排序。若第一趟排序结果为 (1, 3, 7, 5, 2, 6, 4, 9, 11, 10, 8)，第二趟排序结果为 (1, 2, 6, 4, 3, 7, 5, 8, 11, 10, 9)，则两趟排序采用的增量（间隔）依次是_____。",
-      "options": {"A": "3, 1", "B": "3, 2", "C": "5, 2", "D": "5, 3"},
+      "options": {
+        "A": "3, 1",
+        "B": "3, 2",
+        "C": "5, 2",
+        "D": "5, 3"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 2,
@@ -172,7 +213,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "冯·诺依曼结构计算机中数据采用二进制编码表示，其主要原因是_____。\n\nI. 二进制的运算规则简单\nII. 制造两个稳态的物理器件较容易\nIII. 便于用逻辑门电路实现算术运算",
-      "options": {"A": "仅 I、II", "B": "仅 I、III", "C": "仅 II、III", "D": "I、II 和 III"},
+      "options": {
+        "A": "仅 I、II",
+        "B": "仅 I、III",
+        "C": "仅 II、III",
+        "D": "I、II 和 III"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 2,
@@ -257,7 +303,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "假定 DRAM 芯片中存储阵列的行数为 $r$、列数为 $c$，对一个 $2\\text{K} \\times 1$ 位的 DRAM 芯片，为保证其地址引脚数最少，并尽量减少刷新开销，则 $r$、$c$ 的取值应分别是_____。",
-      "options": {"A": "2048, 1", "B": "64, 32", "C": "32, 64", "D": "1, 2048"},
+      "options": {
+        "A": "2048, 1",
+        "B": "64, 32",
+        "C": "32, 64",
+        "D": "1, 2048"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 3,
@@ -270,7 +321,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "按字节编址的计算机中，某 double 型数组 A 的首地址为 2000H，使用变址寻址和循环结构访问数组 A，保存数组下标的变址寄存器为 i，每次循环执行一个数组元素，其偏移地址为变址值乘以 sizeof(double)，取完后变址寄存器内容自动加 1。若某次循环所取元素的地址为 2100H，则进入该次循环时变址寄存器的内容是_____。",
-      "options": {"A": "25", "B": "32", "C": "64", "D": "100"},
+      "options": {
+        "A": "25",
+        "B": "32",
+        "C": "64",
+        "D": "100"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 3,
@@ -301,7 +357,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "若某计算机最复杂指令的执行需要完成 5 个子功能，分别由功能部件 A~E 实现，各功能部件所需时间分别为 80ps、50ps、50ps、70ps 和 50ps，采用流水线方式执行指令，流水段寄存器延时为 20ps，则 CPU 时钟周期至少为_____。",
-      "options": {"A": "60ps", "B": "70ps", "C": "80ps", "D": "100ps"},
+      "options": {
+        "A": "60ps",
+        "B": "70ps",
+        "C": "80ps",
+        "D": "100ps"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 3,
@@ -314,7 +375,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "下列选项中，可提高同步总线数据传输率的是_____。\n\nI. 增加总线宽度\nII. 提高总线工作频率\nIII. 支持突发传输\nIV. 采用地址/数据线复用",
-      "options": {"A": "仅 I、II", "B": "仅 I、II、III", "C": "仅 III、IV", "D": "I、II、III 和 IV"},
+      "options": {
+        "A": "仅 I、II",
+        "B": "仅 I、II、III",
+        "C": "仅 III、IV",
+        "D": "I、II、III 和 IV"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 3,
@@ -345,7 +411,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "下列关于多任务操作系统的叙述中，正确的是_____。\n\nI. 具有并发和并行的特点\nII. 需要实现对共享资源的保护\nIII. 需要运行在多 CPU 的硬件平台上",
-      "options": {"A": "仅 I", "B": "仅 II", "C": "仅 I、II", "D": "I、II、III"},
+      "options": {
+        "A": "仅 I",
+        "B": "仅 II",
+        "C": "仅 I、II",
+        "D": "I、II、III"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 3,
@@ -358,7 +429,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "某系统采用基于优先权的非抢占式进程调度策略，完成一次进程调度和进程切换的系统时间开销为 1μs。在 T 时刻就绪队列中有 3 个进程 $P_1$、$P_2$ 和 $P_3$，其在就绪队列中的等待时间、需要的 CPU 时间和优先权如下表所示。\n\n| 进程 | 等待时间 | 需要的 CPU 时间 | 优先权 |\n| --- | --- | --- | --- |\n| $P_1$ | 30μs | 12μs | 10 |\n| $P_2$ | 15μs | 24μs | 30 |\n| $P_3$ | 18μs | 6μs | 20 |\n\n若优先权值大的进程优先获得 CPU，从 T 时刻起系统开始进程调度，系统的平均周转时间为_____。",
-      "options": {"A": "54μs", "B": "73μs", "C": "74μs", "D": "75μs"},
+      "options": {
+        "A": "54μs",
+        "B": "73μs",
+        "C": "74μs",
+        "D": "75μs"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 3,
@@ -371,7 +447,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "属于同一进程的两个线程 thread1 和 thread2 并发执行，共享初值为 0 的全局变量 x。thread1 和 thread2 实现对全局变量 x 加 1 的机器级代码描述如下。\n\n| thread1 | thread2 |\n| --- | --- |\n| `mov R1, x  // (x) → R1` | `mov R2, x  // (x) → R2` |\n| `inc R1    // (R1)+1 → R1` | `inc R2    // (R2)+1 → R2` |\n| `mov x, R1 // (R1) → x` | `mov x, R2 // (R2) → x` |\n\n在所有可能的指令执行序列中，使 x 的值为 2 的序列个数是_____。",
-      "options": {"A": "1", "B": "2", "C": "3", "D": "4"},
+      "options": {
+        "A": "1",
+        "B": "2",
+        "C": "3",
+        "D": "4"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 4,
@@ -402,7 +483,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "下列选项中，可导致当前进程 P 阻塞的事件是_____。\n\nI. 进程 P 申请临界资源\nII. 进程 P 从磁盘读数据\nIII. 系统将 CPU 分配给高优先权的进程",
-      "options": {"A": "仅 I", "B": "仅 II", "C": "仅 I、II", "D": "I、II、III"},
+      "options": {
+        "A": "仅 I",
+        "B": "仅 II",
+        "C": "仅 I、II",
+        "D": "I、II、III"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 4,
@@ -433,7 +519,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "当定时器产生时钟中断后，由时钟中断服务程序更新的部分内容是_____。\n\nI. 内核中时钟变量的值\nII. 当前进程占用 CPU 的时间\nIII. 当前进程在时间片内的剩余执行时间",
-      "options": {"A": "仅 I、II", "B": "仅 II、III", "C": "仅 I、III", "D": "I、II、III"},
+      "options": {
+        "A": "仅 I、II",
+        "B": "仅 II、III",
+        "C": "仅 I、III",
+        "D": "I、II、III"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 4,
@@ -464,7 +555,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "下列优化方法中，可以提高文件访问速度的是_____。\n\nI. 提前读\nII. 为文件分配连续空间\nIII. 延迟写\nIV. 采用磁盘高速缓存",
-      "options": {"A": "仅 I、II", "B": "仅 II、III", "C": "仅 I、III、IV", "D": "I、II、III、IV"},
+      "options": {
+        "A": "仅 I、II",
+        "B": "仅 II、III",
+        "C": "仅 I、III、IV",
+        "D": "I、II、III、IV"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 4,
@@ -495,7 +591,12 @@
       "subject": "cn",
       "type": "single_choice",
       "stem": "下列 TCP/IP 应用层协议中，可以使用传输层无连接服务的是_____。",
-      "options": {"A": "FTP", "B": "DNS", "C": "SMTP", "D": "HTTP"},
+      "options": {
+        "A": "FTP",
+        "B": "DNS",
+        "C": "SMTP",
+        "D": "HTTP"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 4,
@@ -508,7 +609,12 @@
       "subject": "cn",
       "type": "single_choice",
       "stem": "下列选项中，不属于物理层接口规范定义范畴的是_____。",
-      "options": {"A": "接口形状", "B": "引脚功能", "C": "物理地址", "D": "信号电平"},
+      "options": {
+        "A": "接口形状",
+        "B": "引脚功能",
+        "C": "物理地址",
+        "D": "信号电平"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 5,
@@ -539,7 +645,12 @@
       "subject": "cn",
       "type": "single_choice",
       "stem": "主机甲采用停-等协议向主机乙发送数据，数据帧传输速率为 3kbps，单向传播延时是 200ms，忽略确认帧的传输延时。当信道利用率为 40% 时，数据帧的长度为_____。",
-      "options": {"A": "240 比特", "B": "400 比特", "C": "480 比特", "D": "800 比特"},
+      "options": {
+        "A": "240 比特",
+        "B": "400 比特",
+        "C": "480 比特",
+        "D": "800 比特"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 5,
@@ -562,7 +673,10 @@
       "image_desc": "网络拓扑：H1 — S1 — R — S2 — H2，标注各接口 IP 与 MAC",
       "page_idx": 5,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2018/37.png"
+      ]
     },
     {
       "year": 2018,
@@ -588,7 +702,12 @@
       "subject": "cn",
       "type": "single_choice",
       "stem": "UDP 协议实现分用（demultiplexing）时所依据的头部字段是_____。",
-      "options": {"A": "源端口号", "B": "目的端口号", "C": "长度", "D": "校验和"},
+      "options": {
+        "A": "源端口号",
+        "B": "目的端口号",
+        "C": "长度",
+        "D": "校验和"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 5,
@@ -601,7 +720,12 @@
       "subject": "cn",
       "type": "single_choice",
       "stem": "无须转换即可由 SMTP 协议直接传输的内容是_____。",
-      "options": {"A": "JPEG 图像", "B": "MPEG 视频", "C": "EXE 文件", "D": "ASCII 文本"},
+      "options": {
+        "A": "JPEG 图像",
+        "B": "MPEG 视频",
+        "C": "EXE 文件",
+        "D": "ASCII 文本"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 5,
@@ -631,10 +755,13 @@
       "options": {},
       "has_image": true,
       "image_desc": "题 42 图：8 城市带权无向图，边权表示铺设费用",
-      "page_idx": 5,
+      "page_idx": 6,
       "score": 12,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2018/42.png"
+      ]
     },
     {
       "year": 2018,
@@ -659,10 +786,13 @@
       "options": {},
       "has_image": true,
       "image_desc": "题 44 图：页式虚拟存储管理的地址转换与 Cache 查找过程",
-      "page_idx": 6,
+      "page_idx": 7,
       "score": 15,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2018/44.png"
+      ]
     },
     {
       "year": 2018,
@@ -701,10 +831,13 @@
       "options": {},
       "has_image": true,
       "image_desc": "题 47 图：公司网络拓扑，销售部与技术部子网及路由器接口",
-      "page_idx": 7,
+      "page_idx": 8,
       "score": 7,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2018/47.png"
+      ]
     }
   ]
 }

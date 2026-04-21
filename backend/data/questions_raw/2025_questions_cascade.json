@@ -91,7 +91,9 @@
       "image_desc": null,
       "page_idx": 2,
       "needs_review": true,
-      "review_reasons": ["题干\"7 个字符\"但列出的频次只有 6 个（2,3,4,6,10,11），疑似 OCR 丢失一个频次值，需人工核对原卷"]
+      "review_reasons": [
+        "题干\"7 个字符\"但列出的频次只有 6 个（2,3,4,6,10,11），疑似 OCR 丢失一个频次值，需人工核对原卷"
+      ]
     },
     {
       "year": 2025,
@@ -595,7 +597,10 @@
       "image_desc": "H1 经三段链路连到 H2：H1 —10Mbps— R1 —100Mbps— R2 —1000Mbps— H2",
       "page_idx": 6,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2025/33.png"
+      ]
     },
     {
       "year": 2025,
@@ -649,7 +654,10 @@
       "image_desc": "DHCP 报文交互时序：主机 H 与 DHCP 服务器（192.168.5.1）之间的 OFFER/REQUEST 报文，包含 yiaddr=192.168.5.9",
       "page_idx": 7,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2025/36.png"
+      ]
     },
     {
       "year": 2025,
@@ -685,7 +693,10 @@
       "image_desc": "TCP 时序图：$t_0$ 时刻甲发送 seq=2001/1000B 和 seq=3001/1000B 数据；$t_1$ 时刻收到 ack-seq=3001, rwnd=4000B 的确认段",
       "page_idx": 7,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2025/38.png"
+      ]
     },
     {
       "year": 2025,
@@ -749,7 +760,10 @@
       "image_desc": "题 42 图 AOE 网络图：包含若干事件节点和 12 条带权（持续时间）活动边",
       "page_idx": 8,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2025/42.png"
+      ]
     },
     {
       "year": 2025,
@@ -763,7 +777,10 @@
       "image_desc": "题 43 图：数组 d 的 for 循环除法代码片段（含声明 int x, d[2048], i; 和 for(i=0; i<2048; i++) d[i]=d[i]/x;）",
       "page_idx": 9,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2025/43.png"
+      ]
     },
     {
       "year": 2025,
@@ -777,7 +794,10 @@
       "image_desc": "题 44 (a) 图：程序机器级代码片段（mov/scov/idiv 指令）；题 44 (b) 图：补码除法器逻辑结构图（含除数寄存器 Y、32 位 ALU、余数寄存器 R、余数/商寄存器 Q、控制逻辑计数器 Cn、ALUop/时钟控制信号）",
       "page_idx": 10,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2025/44.png"
+      ]
     },
     {
       "year": 2025,
@@ -805,7 +825,10 @@
       "image_desc": "题 46 图：进程虚拟地址空间布局（由高到低：内核区、阴影未占用区、用户栈、运行时堆、可读写数据区、只读代码区）",
       "page_idx": 11,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2025/46.png"
+      ]
     },
     {
       "year": 2025,
@@ -817,9 +840,12 @@
       "options": {},
       "has_image": true,
       "image_desc": "题 47 图：工程部网络（管理/作业/生活三子网 + TR1）通过天通一号卫星（轨道 36000km，电磁波 300000km/s）与公司总部网络（TR2 + R2 + Internet + 总部服务器）互连，TR1/TR2 链路 200Kbps",
-      "page_idx": 11,
+      "page_idx": 12,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2025/47.png"
+      ]
     }
   ]
 }

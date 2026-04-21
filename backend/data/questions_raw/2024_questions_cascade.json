@@ -73,7 +73,10 @@
       "image_desc": "无向图 G 的邻接多重表：顶点表含 a, b, c, d, e 五个顶点，右侧是若干边结点链",
       "page_idx": 1,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2024/04.png"
+      ]
     },
     {
       "year": 2024,
@@ -127,7 +130,10 @@
       "image_desc": "二叉搜索树：根节点为 k1（左子为一棵子树），k1 右孩子为 k2，k2 的左孩子为 k3，k3 右下方挂着待判断的子树 T",
       "page_idx": 2,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2024/07.png"
+      ]
     },
     {
       "year": 2024,
@@ -595,7 +601,10 @@
       "image_desc": "分组交换网络：H1 通过 10Mb/s 连入路由器，路由器之间有三条平行链路（1000Mb/s、1Mb/s、100Mb/s），再通过 10Mb/s 连到 H2",
       "page_idx": 6,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2024/33.png"
+      ]
     },
     {
       "year": 2024,
@@ -629,9 +638,12 @@
       },
       "has_image": true,
       "image_desc": "VLAN 划分交换机：24 个端口分 3 个 VLAN，各 VLAN 下挂主机的 IP/MAC 信息",
-      "page_idx": 6,
+      "page_idx": 7,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2024/35.png"
+      ]
     },
     {
       "year": 2024,
@@ -667,7 +679,10 @@
       "image_desc": "SR 协议时序图：甲向乙依次发送 F0、F1、F2、F3；其中 F1 丢失，ACK0/ACK2/ACK3 陆续返回；F1 超时后在 t1、t2 时刻各重发一帧",
       "page_idx": 7,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2024/37.png"
+      ]
     },
     {
       "year": 2024,
@@ -763,7 +778,11 @@
       "image_desc": "题 43 图 (a) 是三条指令 add/slli/lw 的编码格式和功能说明表；图 (b) 是计算机 M 的部分数据通路示意，含 ALU、MUX（ALUBsrc 控制）、扩展器（Ext 控制）、寄存器 A/B、IR[31:20]、ALUctr 控制，以及 ALU 输出 F/OF/SF/ZF/CF",
       "page_idx": 10,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2024/43.png",
+        "data/images/questions/2024/43_2.png"
+      ]
     },
     {
       "year": 2024,
@@ -777,7 +796,10 @@
       "image_desc": "题 44 图：从地址 0013 DFF0H 开始的 4 行主存内容字节展示（每行 8 字节）",
       "page_idx": 12,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2024/44.png"
+      ]
     },
     {
       "year": 2024,
@@ -819,7 +841,10 @@
       "image_desc": "题 47 图：AS1~AS4 互连拓扑。AS1 内部 6 台路由器 R11~R16 互联，R14 下挂 210.2.3.0/24、R16 下挂 210.2.4.0/24；AS2 含 R22，AS3 含 R33（出口 136.5.16.0/20），AS4 含 R44",
       "page_idx": 15,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2024/47.png"
+      ]
     }
   ]
 }

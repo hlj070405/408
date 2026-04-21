@@ -22,3 +22,7 @@ dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# 可从 PDF 重新生成的中间产物（scripts/render_pdf_pages*.py）
+backend/data/pdf_pages/
+backend/data/pdf_pages_analysis/

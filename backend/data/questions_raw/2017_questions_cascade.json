@@ -9,7 +9,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "下列函数的时间复杂度是_____。\n\n```c\nint func(int n){\n    int i=0, sum=0;\n    while(sum < n) sum += ++i;\n    return i;\n}\n```",
-      "options": {"A": "$O(\\log n)$", "B": "$O(n^{1/2})$", "C": "$O(n)$", "D": "$O(n\\log n)$"},
+      "options": {
+        "A": "$O(\\log n)$",
+        "B": "$O(n^{1/2})$",
+        "C": "$O(n)$",
+        "D": "$O(n\\log n)$"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 1,
@@ -22,7 +27,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "下列关于栈的叙述中，错误的是_____。\n\nI. 采用非递归方式重写递归程序时必须使用栈\nII. 函数调用时，系统要用栈保存必要的信息\nIII. 只要确定了入栈次序，就可确定出栈次序\nIV. 栈是一种受限的线性表，允许在其两端进行操作",
-      "options": {"A": "仅 I", "B": "仅 I、III", "C": "仅 I、II、IV", "D": "仅 II、III、IV"},
+      "options": {
+        "A": "仅 I",
+        "B": "仅 I、III",
+        "C": "仅 I、II、IV",
+        "D": "仅 II、III、IV"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 1,
@@ -35,7 +45,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "适用于压缩存储稀疏矩阵的两种存储结构是_____。",
-      "options": {"A": "三元组表和十字链表", "B": "三元组表和邻接矩阵", "C": "十字链表和二叉链表", "D": "邻接矩阵和十字链表"},
+      "options": {
+        "A": "三元组表和十字链表",
+        "B": "三元组表和邻接矩阵",
+        "C": "十字链表和二叉链表",
+        "D": "邻接矩阵和十字链表"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 1,
@@ -48,7 +63,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "要使一棵非空二叉树的先序序列与中序序列相同，其所有非叶结点须满足的条件是_____。",
-      "options": {"A": "只有左子树", "B": "只有右子树", "C": "结点的度均为 1", "D": "结点的度均为 2"},
+      "options": {
+        "A": "只有左子树",
+        "B": "只有右子树",
+        "C": "结点的度均为 1",
+        "D": "结点的度均为 2"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 1,
@@ -61,12 +81,20 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "已知一棵二叉树的树形如右图所示，其后序序列为 e, a, c, b, d, g, f，树中与结点 a 同层的结点是_____。\n\n[图: 二叉树结构，共 7 个结点 a~g]",
-      "options": {"A": "b", "B": "d", "C": "f", "D": "g"},
+      "options": {
+        "A": "b",
+        "B": "d",
+        "C": "f",
+        "D": "g"
+      },
       "has_image": true,
       "image_desc": "二叉树结构图，7 个结点",
       "page_idx": 1,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2017/05.png"
+      ]
     },
     {
       "year": 2017,
@@ -74,7 +102,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "已知字符集 {a, b, c, d, e, f, g, h}，若各字符的哈夫曼编码依次是 0100, 10, 0000, 0101, 001, 011, 11, 0001，则编码序列 0100011001001011110101 的译码结果是_____。",
-      "options": {"A": "acgabfh", "B": "adbagbb", "C": "afbeagd", "D": "afeefgd"},
+      "options": {
+        "A": "acgabfh",
+        "B": "adbagbb",
+        "C": "afbeagd",
+        "D": "afeefgd"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 1,
@@ -87,7 +120,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "已知无向图 G 含有 16 条边，其中度为 4 的顶点个数为 3，度为 3 的顶点个数为 4，其他顶点的度均小于 3。图 G 所含的顶点个数至少是_____。",
-      "options": {"A": "10", "B": "11", "C": "13", "D": "15"},
+      "options": {
+        "A": "10",
+        "B": "11",
+        "C": "13",
+        "D": "15"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 1,
@@ -100,12 +138,22 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "下列二叉树中，可能成为折半查找判定树（不含外部结点）的是_____。\n\n[图: 四棵候选二叉树 A、B、C、D]",
-      "options": {"A": "[见图 A]", "B": "[见图 B]", "C": "[见图 C]", "D": "[见图 D]"},
+      "options": {
+        "A": "[见图 A]",
+        "B": "[见图 B]",
+        "C": "[见图 C]",
+        "D": "[见图 D]"
+      },
       "has_image": true,
       "image_desc": "4 棵候选二叉树结构图",
       "page_idx": 2,
       "needs_review": true,
-      "review_reasons": ["选项为二叉树图形，以图像为准"]
+      "review_reasons": [
+        "选项为二叉树图形，以图像为准"
+      ],
+      "image_paths": [
+        "data/images/questions/2017/08.png"
+      ]
     },
     {
       "year": 2017,
@@ -113,7 +161,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "下列应用中，适合使用 B+ 树的是_____。",
-      "options": {"A": "编译器中的词法分析", "B": "关系数据库系统中的索引", "C": "网络中的路由表快速查找", "D": "操作系统中的磁盘空闲块管理"},
+      "options": {
+        "A": "编译器中的词法分析",
+        "B": "关系数据库系统中的索引",
+        "C": "网络中的路由表快速查找",
+        "D": "操作系统中的磁盘空闲块管理"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 2,
@@ -126,7 +179,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "排序方法中，若选择了归并排序而不选择其他排序算法，则可能的理由是_____。\n\nI. 归并排序的程序代码更短\nII. 归并排序的占用空间更少\nIII. 归并排序的运行效率更高",
-      "options": {"A": "仅 II", "B": "仅 III", "C": "仅 I、II", "D": "仅 I、III"},
+      "options": {
+        "A": "仅 II",
+        "B": "仅 III",
+        "C": "仅 I、II",
+        "D": "仅 I、III"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 2,
@@ -139,7 +197,12 @@
       "subject": "ds",
       "type": "single_choice",
       "stem": "排序方法中，若将顺序存储更换为链式存储，则算法的时间效率会降低的是_____。\n\nI. 插入排序\nII. 选择排序\nIII. 起泡排序\nIV. 希尔排序\nV. 堆排序",
-      "options": {"A": "仅 I、II", "B": "仅 II、III", "C": "仅 III、IV", "D": "仅 IV、V"},
+      "options": {
+        "A": "仅 I、II",
+        "B": "仅 II、III",
+        "C": "仅 III、IV",
+        "D": "仅 IV、V"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 2,
@@ -152,7 +215,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "假定计算机 M1 和 M2 具有相同的指令集体系结构（ISA），主频分别为 1.5GHz 和 1.2GHz。在 M1 和 M2 上运行某基准程序 P，若平均 CPI 分别为 2 和 1，则程序 P 在 M1 和 M2 上运行时间的比值是_____。",
-      "options": {"A": "0.4", "B": "0.625", "C": "1.6", "D": "2.5"},
+      "options": {
+        "A": "0.4",
+        "B": "0.625",
+        "C": "1.6",
+        "D": "2.5"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 2,
@@ -165,7 +233,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "某计算机主存按字节编址，由 4 个 $64\\text{M} \\times 8$ 位的 DRAM 芯片采用交叉编址方式构成，并对宽度为 32 位的存储器总线顺序传送，主存每次读写 32 位数据。若 double 型变量 x 的主存地址为 804 001AH，则读取 x 需要的存储周期数是_____。",
-      "options": {"A": "1", "B": "2", "C": "3", "D": "4"},
+      "options": {
+        "A": "1",
+        "B": "2",
+        "C": "3",
+        "D": "4"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 2,
@@ -178,7 +251,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "某 C 语言程序段如下：\n\n```c\nfor(i=0; i<=9; i++){\n    temp = 1;\n    for(j=0; j<=i; j++) temp *= a[j];\n    sum += temp;\n}\n```\n\n下列关于数组 a 的访问局部性的描述中，正确的是_____。",
-      "options": {"A": "时间局部性和空间局部性皆有", "B": "无时间局部性，有空间局部性", "C": "有时间局部性，无空间局部性", "D": "时间局部性和空间局部性皆无"},
+      "options": {
+        "A": "时间局部性和空间局部性皆有",
+        "B": "无时间局部性，有空间局部性",
+        "C": "有时间局部性，无空间局部性",
+        "D": "时间局部性和空间局部性皆无"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 2,
@@ -191,7 +269,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "下列寻址方式中，最适合按顺序访问一维数组元素的是_____。",
-      "options": {"A": "相对寻址", "B": "寄存器寻址", "C": "直接寻址", "D": "变址寻址"},
+      "options": {
+        "A": "相对寻址",
+        "B": "寄存器寻址",
+        "C": "直接寻址",
+        "D": "变址寻址"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 2,
@@ -204,7 +287,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "某计算机按字节编址，指令字长固定只有两种指令格式。其中三地址指令 29 条，二地址指令 107 条，每个地址字段为 6 位，则指令字长至少应该是_____。",
-      "options": {"A": "24 位", "B": "26 位", "C": "28 位", "D": "32 位"},
+      "options": {
+        "A": "24 位",
+        "B": "26 位",
+        "C": "28 位",
+        "D": "32 位"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 2,
@@ -217,7 +305,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "下列关于超标量流水线特性的叙述中，正确的是_____。\n\nI. 能缩短流水线功能段的处理时间\nII. 能在一个时钟周期内同时发射多条指令\nIII. 能结合动态调度技术提高指令执行并行性",
-      "options": {"A": "仅 II", "B": "仅 I、II", "C": "仅 II、III", "D": "I、II 和 III"},
+      "options": {
+        "A": "仅 II",
+        "B": "仅 I、II",
+        "C": "仅 II、III",
+        "D": "I、II 和 III"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 2,
@@ -230,7 +323,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "下列关于主存储器（MM）和控制存储器（CS）的叙述中，错误的是_____。",
-      "options": {"A": "MM 在 CPU 外，CS 在 CPU 内", "B": "MM 按地址访问，CS 按内容访问", "C": "MM 存储指令和数据，CS 存储微指令", "D": "MM 用 RAM 和 ROM 实现，CS 用 ROM 实现"},
+      "options": {
+        "A": "MM 在 CPU 外，CS 在 CPU 内",
+        "B": "MM 按地址访问，CS 按内容访问",
+        "C": "MM 存储指令和数据，CS 存储微指令",
+        "D": "MM 用 RAM 和 ROM 实现，CS 用 ROM 实现"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 3,
@@ -243,7 +341,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "下列关于指令流水线数据通路的叙述中，错误的是_____。",
-      "options": {"A": "包含生成控制信号的控制部件", "B": "包含算术逻辑运算部件（ALU）", "C": "包含通用寄存器组和取指部件", "D": "由组合逻辑电路和时序逻辑电路组合而成"},
+      "options": {
+        "A": "包含生成控制信号的控制部件",
+        "B": "包含算术逻辑运算部件（ALU）",
+        "C": "包含通用寄存器组和取指部件",
+        "D": "由组合逻辑电路和时序逻辑电路组合而成"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 3,
@@ -256,7 +359,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "下列关于多总线结构的叙述中，错误的是_____。",
-      "options": {"A": "靠近 CPU 的总线速度较快", "B": "存储器总线可支持突发传送方式", "C": "总线之间通过桥接器相连", "D": "PCI-Express×16 采用并行传输方式"},
+      "options": {
+        "A": "靠近 CPU 的总线速度较快",
+        "B": "存储器总线可支持突发传送方式",
+        "C": "总线之间通过桥接器相连",
+        "D": "PCI-Express×16 采用并行传输方式"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 3,
@@ -269,7 +377,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "I/O 指令实现的数据传送通常发生在_____。",
-      "options": {"A": "I/O 设备和 I/O 端口之间", "B": "通用寄存器和 I/O 设备之间", "C": "I/O 端口和 I/O 端口之间", "D": "通用寄存器和 I/O 端口之间"},
+      "options": {
+        "A": "I/O 设备和 I/O 端口之间",
+        "B": "通用寄存器和 I/O 设备之间",
+        "C": "I/O 端口和 I/O 端口之间",
+        "D": "通用寄存器和 I/O 端口之间"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 3,
@@ -282,7 +395,12 @@
       "subject": "co",
       "type": "single_choice",
       "stem": "下列关于多重中断系统的叙述中，错误的是_____。",
-      "options": {"A": "在一条指令执行结束时响应中断", "B": "中断处理期间 CPU 处于关中断状态", "C": "中断请求的产生与当前指令的执行无关", "D": "CPU 通过采样中断请求信号检测中断请求"},
+      "options": {
+        "A": "在一条指令执行结束时响应中断",
+        "B": "中断处理期间 CPU 处于关中断状态",
+        "C": "中断请求的产生与当前指令的执行无关",
+        "D": "CPU 通过采样中断请求信号检测中断请求"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 3,
@@ -295,7 +413,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "假设 4 个作业到达系统的时刻和运行时间如下表所示。\n\n| 作业 | 到达时刻 $t$ | 运行时间 |\n| --- | --- | --- |\n| $J_1$ | 0 | 3 |\n| $J_2$ | 1 | 3 |\n| $J_3$ | 1 | 1 |\n| $J_4$ | 3 | 2 |\n\n系统在 $t = 2$ 时开始作业调度。若分别采用先来先服务和短作业优先调度算法，则选中的作业分别是_____。",
-      "options": {"A": "$J_2, J_3$", "B": "$J_1, J_4$", "C": "$J_2, J_4$", "D": "$J_1, J_3$"},
+      "options": {
+        "A": "$J_2, J_3$",
+        "B": "$J_1, J_4$",
+        "C": "$J_2, J_4$",
+        "D": "$J_1, J_3$"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 3,
@@ -308,7 +431,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "执行系统调用的过程包括如下主要操作：\n\n① 返回用户态\n② 执行陷入（trap）指令\n③ 传递系统调用参数\n④ 执行相应的服务程序\n\n正确的执行顺序是_____。",
-      "options": {"A": "②→③→①→④", "B": "①→②→③→④", "C": "③→②→④→①", "D": "③→④→②→①"},
+      "options": {
+        "A": "②→③→①→④",
+        "B": "①→②→③→④",
+        "C": "③→②→④→①",
+        "D": "③→④→②→①"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 3,
@@ -321,7 +449,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "某计算机按字节编址，其动态分区内存管理采用最佳适应算法，每次分配和回收内存后对空闲分区链重新排序。当前空闲分区信息如下表所示。\n\n| 分区起始地址 | 20K | 500K | 1000K | 200K |\n| --- | --- | --- | --- | --- |\n| 分区大小 | 40KB | 80KB | 100KB | 200KB |\n\n回收起始地址为 60K、大小为 140KB 的分区后，系统中空闲分区的数量、空闲分区链第一个分区的起始地址和大小分别是_____。",
-      "options": {"A": "3, 20K, 380KB", "B": "3, 500K, 80KB", "C": "4, 20K, 180KB", "D": "4, 500K, 80KB"},
+      "options": {
+        "A": "3, 20K, 380KB",
+        "B": "3, 500K, 80KB",
+        "C": "4, 20K, 180KB",
+        "D": "4, 500K, 80KB"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 3,
@@ -334,7 +467,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "某文件系统的簇和磁盘扇区大小分别为 1KB 和 512B。若一个文件的大小为 1026B，则系统分配给该文件的磁盘空间大小是_____。",
-      "options": {"A": "1026B", "B": "1536B", "C": "1538B", "D": "2048B"},
+      "options": {
+        "A": "1026B",
+        "B": "1536B",
+        "C": "1538B",
+        "D": "2048B"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 4,
@@ -347,7 +485,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "下列有关基于时间片的进程调度的叙述中，错误的是_____。",
-      "options": {"A": "时间片越短，进程切换的次数越多，系统开销也越大", "B": "当前进程的时间片用完后，该进程状态由执行态变为阻塞态", "C": "时钟中断发生后，系统会修改当前进程在时间片内的剩余时间", "D": "影响时间片大小的主要因素包括响应时间、系统开销和进程数量等"},
+      "options": {
+        "A": "时间片越短，进程切换的次数越多，系统开销也越大",
+        "B": "当前进程的时间片用完后，该进程状态由执行态变为阻塞态",
+        "C": "时钟中断发生后，系统会修改当前进程在时间片内的剩余时间",
+        "D": "影响时间片大小的主要因素包括响应时间、系统开销和进程数量等"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 4,
@@ -360,7 +503,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "与单道程序系统相比，多道程序系统的优点是_____。\n\nI. CPU 利用率高\nII. 系统开销小\nIII. 系统吞吐量大\nIV. I/O 设备利用率高",
-      "options": {"A": "仅 I、III", "B": "仅 I、IV", "C": "仅 II、III", "D": "仅 I、III、IV"},
+      "options": {
+        "A": "仅 I、III",
+        "B": "仅 I、IV",
+        "C": "仅 II、III",
+        "D": "仅 I、III、IV"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 4,
@@ -373,7 +521,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "下列选项中，磁盘逻辑格式化程序所做的工作是_____。\n\nI. 对磁盘进行分区\nII. 建立文件系统的根目录\nIII. 确定磁盘扇区校验码所占位数\nIV. 对保存空闲磁盘块信息的数据结构进行初始化",
-      "options": {"A": "仅 II", "B": "仅 II、III", "C": "仅 III、IV", "D": "仅 II、IV"},
+      "options": {
+        "A": "仅 II",
+        "B": "仅 II、III",
+        "C": "仅 III、IV",
+        "D": "仅 II、IV"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 4,
@@ -386,7 +539,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "某文件系统中，针对每个文件，用户类别分为 4 类：安全管理员、文件主、文件主的伙伴、其他用户；访问权限分为 5 种：完全控制、执行、修改、读取、写入。若文件控制块中用二进制位表示文件权限，为表示不同类别用户对一个文件的访问权限，则描述文件权限的位数至少为_____。",
-      "options": {"A": "5", "B": "9", "C": "12", "D": "20"},
+      "options": {
+        "A": "5",
+        "B": "9",
+        "C": "12",
+        "D": "20"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 4,
@@ -399,7 +557,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "若文件 f1 的硬链接为 f2，两个进程分别打开 f1 和 f2，获得对应的文件描述符为 fd1 和 fd2，则下列叙述中，正确的是_____。\n\nI. f1 和 f2 的读写指针位置保持相同\nII. f1 和 f2 共享同一个内存索引结点\nIII. fd1 和 fd2 分别指向各自的用户打开文件表中的一项",
-      "options": {"A": "仅 II", "B": "仅 III", "C": "仅 I、II", "D": "I、II 和 III"},
+      "options": {
+        "A": "仅 II",
+        "B": "仅 III",
+        "C": "仅 I、II",
+        "D": "I、II 和 III"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 4,
@@ -412,7 +575,12 @@
       "subject": "os",
       "type": "single_choice",
       "stem": "系统将数据从磁盘读到内存的过程包括以下操作：\n\n① DMA 控制器发出中断请求\n② 初始化 DMA 控制器并启动磁盘\n③ 从磁盘传输一块数据到内存缓冲区\n④ 执行\"DMA 结束\"中断服务程序\n\n正确的执行顺序是_____。",
-      "options": {"A": "③→①→②→④", "B": "②→③→①→④", "C": "②→①→③→④", "D": "①→②→③→④"},
+      "options": {
+        "A": "③→①→②→④",
+        "B": "②→③→①→④",
+        "C": "②→①→③→④",
+        "D": "①→②→③→④"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 4,
@@ -425,7 +593,12 @@
       "subject": "cn",
       "type": "single_choice",
       "stem": "假设 OSI 参考模型的应用层欲发送 400B 的数据（无拆分），除物理层和应用层之外，其他各层在封装 PDU 时均引入 20B 的额外开销，则应用层数据传输效率约为_____。",
-      "options": {"A": "80%", "B": "83%", "C": "87%", "D": "91%"},
+      "options": {
+        "A": "80%",
+        "B": "83%",
+        "C": "87%",
+        "D": "91%"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 4,
@@ -438,7 +611,12 @@
       "subject": "cn",
       "type": "single_choice",
       "stem": "若信道在无噪声情况下的极限数据传输速率不小于信噪比为 30dB 条件下的极限数据传输速率，则信号状态数至少为_____。",
-      "options": {"A": "4", "B": "8", "C": "16", "D": "32"},
+      "options": {
+        "A": "4",
+        "B": "8",
+        "C": "16",
+        "D": "32"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 4,
@@ -451,12 +629,22 @@
       "subject": "cn",
       "type": "single_choice",
       "stem": "在下图所示的网络中，若主机 H 发送一个封装访问 Internet 的 IP 分组的 IEEE 802.11 数据帧 F，则帧 F 的地址 1、地址 2 和地址 3 分别是_____。\n\n[图: 主机 H（MAC 00-12-34-56-78-9a）经无线连接到 AP（MAC 00-12-34-56-78-9b），AP 再连接到路由器 R 接口（MAC 00-12-34-56-78-9c），R 接入 Internet]",
-      "options": {"A": "00-12-34-56-78-9a, 00-12-34-56-78-9b, 00-12-34-56-78-9c", "B": "00-12-34-56-78-9b, 00-12-34-56-78-9a, 00-12-34-56-78-9c", "C": "00-12-34-56-78-9b, 00-12-34-56-78-9c, 00-12-34-56-78-9a", "D": "00-12-34-56-78-9c, 00-12-34-56-78-9b, 00-12-34-56-78-9a"},
+      "options": {
+        "A": "00-12-34-56-78-9a, 00-12-34-56-78-9b, 00-12-34-56-78-9c",
+        "B": "00-12-34-56-78-9b, 00-12-34-56-78-9a, 00-12-34-56-78-9c",
+        "C": "00-12-34-56-78-9b, 00-12-34-56-78-9c, 00-12-34-56-78-9a",
+        "D": "00-12-34-56-78-9c, 00-12-34-56-78-9b, 00-12-34-56-78-9a"
+      },
       "has_image": true,
       "image_desc": "H —(无线)— AP — R — Internet 网络拓扑",
       "page_idx": 5,
       "needs_review": true,
-      "review_reasons": ["选项 D 在 PDF 页面中被截断，按常见真题版本填写需复核"]
+      "review_reasons": [
+        "选项 D 在 PDF 页面中被截断，按常见真题版本填写需复核"
+      ],
+      "image_paths": [
+        "data/images/questions/2017/35.png"
+      ]
     },
     {
       "year": 2017,
@@ -464,7 +652,12 @@
       "subject": "cn",
       "type": "single_choice",
       "stem": "下列 IP 地址中，只能作为 IP 分组的源 IP 地址但不能作为目的 IP 地址的是_____。",
-      "options": {"A": "0.0.0.0", "B": "127.0.0.1", "C": "200.10.10.3", "D": "255.255.255.255"},
+      "options": {
+        "A": "0.0.0.0",
+        "B": "127.0.0.1",
+        "C": "200.10.10.3",
+        "D": "255.255.255.255"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 5,
@@ -477,7 +670,12 @@
       "subject": "cn",
       "type": "single_choice",
       "stem": "直接封装 RIP、OSPF、BGP 报文的协议分别是_____。",
-      "options": {"A": "TCP、UDP、IP", "B": "TCP、UDP、TCP", "C": "UDP、TCP、IP", "D": "UDP、IP、TCP"},
+      "options": {
+        "A": "TCP、UDP、IP",
+        "B": "TCP、UDP、TCP",
+        "C": "UDP、TCP、IP",
+        "D": "UDP、IP、TCP"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 5,
@@ -490,7 +688,12 @@
       "subject": "cn",
       "type": "single_choice",
       "stem": "若将网络 21.3.0.0/16 划分为 128 个规模相同的子网，则每个子网可分配的最大 IP 地址个数是_____。",
-      "options": {"A": "254", "B": "256", "C": "510", "D": "512"},
+      "options": {
+        "A": "254",
+        "B": "256",
+        "C": "510",
+        "D": "512"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 5,
@@ -503,7 +706,12 @@
       "subject": "cn",
       "type": "single_choice",
       "stem": "若甲向乙发起一个 TCP 连接，最大段长 MSS = 1KB，RTT = 5ms，乙开辟的接收缓存为 64KB，则甲从连接建立成功至发送窗口达到 32KB，需经过的时间至少为_____。",
-      "options": {"A": "25ms", "B": "30ms", "C": "160ms", "D": "165ms"},
+      "options": {
+        "A": "25ms",
+        "B": "30ms",
+        "C": "160ms",
+        "D": "165ms"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 5,
@@ -516,7 +724,12 @@
       "subject": "cn",
       "type": "single_choice",
       "stem": "下列关于 FTP 协议的叙述中，错误的是_____。",
-      "options": {"A": "数据连接在每次数据传输完毕后就关闭", "B": "控制连接在整个会话期间保持打开状态", "C": "服务器与客户端的 TCP 20 端口建立数据连接", "D": "客户端与服务器的 TCP 21 端口建立控制连接"},
+      "options": {
+        "A": "数据连接在每次数据传输完毕后就关闭",
+        "B": "控制连接在整个会话期间保持打开状态",
+        "C": "服务器与客户端的 TCP 20 端口建立数据连接",
+        "D": "客户端与服务器的 TCP 21 端口建立控制连接"
+      },
       "has_image": false,
       "image_desc": null,
       "page_idx": 5,
@@ -535,7 +748,10 @@
       "page_idx": 5,
       "score": 15,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2017/41.png"
+      ]
     },
     {
       "year": 2017,
@@ -549,7 +765,10 @@
       "page_idx": 6,
       "score": 8,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2017/42.png"
+      ]
     },
     {
       "year": 2017,
@@ -619,7 +838,10 @@
       "page_idx": 8,
       "score": 9,
       "needs_review": false,
-      "review_reasons": []
+      "review_reasons": [],
+      "image_paths": [
+        "data/images/questions/2017/47.png"
+      ]
     }
   ]
 }
