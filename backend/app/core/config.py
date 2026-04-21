@@ -25,7 +25,9 @@ class Settings(BaseSettings):
     SILICONFLOW_API_KEY: str = ""
     SILICONFLOW_BASE_URL: str = "https://api.siliconflow.cn/v1"
     SILICONFLOW_CHAT_MODEL: str = "deepseek-ai/DeepSeek-V3"
-    SILICONFLOW_EMBEDDING_MODEL: str = "BAAI/bge-large-zh-v1.5"
+    SILICONFLOW_EMBEDDING_MODEL: str = "Qwen/Qwen3-Embedding-8B"
+    # MRL 截断维度，必须 <= 模型原生维度，且需与 DB Vector(N) 匹配
+    SILICONFLOW_EMBEDDING_DIM: int = 1024
 
     # MinerU API (PDF OCR)
     MINERU_API_TOKEN: str = ""

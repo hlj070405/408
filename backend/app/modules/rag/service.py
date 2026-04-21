@@ -27,15 +27,22 @@ class RAGService:
     # ---- Embedding ----
 
     async def _get_embedding(self, text: str) -> list[float]:
-        """调用硅基流动 Embedding API"""
+        """调用硅基流动 Embedding API。
+        Qwen3-Embedding 系列支持 dimensions 参数做 MRL 截断（保留前 N 维），
+        让我们用 SOTA 模型但保持 DB schema 的 1024 维不变。
+        """
         client = get_http_client()
+        payload: dict = {
+            "model": settings.SILICONFLOW_EMBEDDING_MODEL,
+            "input": text,
+        }
+        # 仅 Qwen3-Embedding 系列支持 dimensions；其它模型传了会报错
+        if settings.SILICONFLOW_EMBEDDING_MODEL.startswith("Qwen/Qwen3-Embedding"):
+            payload["dimensions"] = settings.SILICONFLOW_EMBEDDING_DIM
         resp = await client.post(
             f"{settings.SILICONFLOW_BASE_URL}/embeddings",
             headers={"Authorization": f"Bearer {settings.SILICONFLOW_API_KEY}"},
-            json={
-                "model": settings.SILICONFLOW_EMBEDDING_MODEL,
-                "input": text,
-            },
+            json=payload,
         )
         resp.raise_for_status()
         data = resp.json()
@@ -109,6 +116,7 @@ class RAGService:
                 document_id=doc.id,
                 content=chunk_req.content,
                 embedding=embedding,
+                embedding_model=settings.SILICONFLOW_EMBEDDING_MODEL,
                 timestamp_start=chunk_req.timestamp_start,
                 timestamp_end=chunk_req.timestamp_end,
                 image_url=chunk_req.image_url,

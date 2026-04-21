@@ -53,7 +53,8 @@ class KnowledgeChunk(Base):
         Integer, ForeignKey("knowledge_documents.id"), nullable=False, index=True
     )
     content: Mapped[str] = mapped_column(Text, nullable=False)
-    embedding = mapped_column(Vector(1024), nullable=True)  # bge-large-zh-v1.5 维度
+    embedding = mapped_column(Vector(1024), nullable=True)  # 1024d（Qwen3-Embedding-8B MRL 截断）
+    embedding_model: Mapped[str] = mapped_column(String(100), nullable=True, index=True)  # 生成该向量的模型名，便于未来增量重灌
     timestamp_start: Mapped[int] = mapped_column(Integer, nullable=True)  # 视频起始秒（预留）
     timestamp_end: Mapped[int] = mapped_column(Integer, nullable=True)
     image_url: Mapped[str] = mapped_column(String(1000), nullable=True)

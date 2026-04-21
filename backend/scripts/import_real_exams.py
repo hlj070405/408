@@ -140,7 +140,7 @@ async def main():
             ), {"dt": DOC_TYPE_REAL_EXAM})
             await db.execute(text(
                 "DELETE FROM questions WHERE source = :s"
-            ), {"s": "real_exam"})
+            ), {"s": "REAL_EXAM"})  # SQLAlchemy Enum 以名字存 DB，不是 value
             await db.commit()
             print("[reset] done")
 
@@ -239,6 +239,8 @@ async def main():
                 )
 
             # 4) 写 chunks
+            from app.core.config import get_settings as _gs
+            _model_name = _gs().SILICONFLOW_EMBEDDING_MODEL if not args.no_embedding else None
             chunk_objs = []
             for doc, q_src, q_obj, rag_text, emb in zip(
                 doc_objs, to_create, question_objs, rag_texts, embeddings
@@ -247,6 +249,7 @@ async def main():
                     document_id=doc.id,
                     content=rag_text,
                     embedding=emb,
+                    embedding_model=_model_name,
                     chunk_index=0,
                     chunk_metadata={
                         "year": q_src["year"],
