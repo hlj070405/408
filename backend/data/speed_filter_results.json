@@ -1,0 +1,226 @@
+[
+  {
+    "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+    "status": 200,
+    "err": null,
+    "first_sec": 1.1,
+    "total_sec": 2.19,
+    "chars": 48
+  },
+  {
+    "model": "tencent/Hunyuan-A13B-Instruct",
+    "status": 200,
+    "err": null,
+    "first_sec": 1.19,
+    "total_sec": 2.21,
+    "chars": 249
+  },
+  {
+    "model": "deepseek-ai/DeepSeek-V3",
+    "status": 200,
+    "err": null,
+    "first_sec": 1.74,
+    "total_sec": 3.04,
+    "chars": 45
+  },
+  {
+    "model": "deepseek-ai/DeepSeek-V3.2",
+    "status": 200,
+    "err": null,
+    "first_sec": 2.33,
+    "total_sec": 3.06,
+    "chars": 46
+  },
+  {
+    "model": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+    "status": 200,
+    "err": null,
+    "first_sec": 1.2,
+    "total_sec": 3.24,
+    "chars": 68
+  },
+  {
+    "model": "moonshotai/Kimi-K2-Instruct-0905",
+    "status": 200,
+    "err": null,
+    "first_sec": 1.56,
+    "total_sec": 3.26,
+    "chars": 46
+  },
+  {
+    "model": "Pro/zai-org/GLM-5",
+    "status": 200,
+    "err": null,
+    "first_sec": 4.33,
+    "total_sec": 4.71,
+    "chars": 86
+  },
+  {
+    "model": "deepseek-ai/DeepSeek-V3.1-Terminus",
+    "status": 200,
+    "err": null,
+    "first_sec": 3.75,
+    "total_sec": 5.16,
+    "chars": 43
+  },
+  {
+    "model": "Pro/moonshotai/Kimi-K2.6",
+    "status": 200,
+    "err": null,
+    "first_sec": 4.58,
+    "total_sec": 7.84,
+    "chars": 256
+  },
+  {
+    "model": "Pro/zai-org/GLM-4.7",
+    "status": 200,
+    "err": null,
+    "first_sec": 8.08,
+    "total_sec": 8.46,
+    "chars": 47
+  },
+  {
+    "model": "Pro/moonshotai/Kimi-K2.5",
+    "status": 200,
+    "err": null,
+    "first_sec": 5.84,
+    "total_sec": 9.47,
+    "chars": 256
+  },
+  {
+    "model": "Pro/zai-org/GLM-5.1",
+    "status": 200,
+    "err": null,
+    "first_sec": 11.12,
+    "total_sec": 11.74,
+    "chars": 58
+  },
+  {
+    "model": "Qwen/QwQ-32B",
+    "status": 200,
+    "err": null,
+    "first_sec": 10.75,
+    "total_sec": 12.52,
+    "chars": 78
+  },
+  {
+    "model": "Qwen/Qwen3.5-397B-A17B",
+    "status": 200,
+    "err": null,
+    "first_sec": 13.65,
+    "total_sec": 14.18,
+    "chars": 50
+  },
+  {
+    "model": "Qwen/Qwen3.6-35B-A3B",
+    "status": 200,
+    "err": null,
+    "first_sec": null,
+    "total_sec": 1.81,
+    "chars": 0
+  },
+  {
+    "model": "Qwen/Qwen3.5-9B",
+    "status": 200,
+    "err": null,
+    "first_sec": null,
+    "total_sec": 1.85,
+    "chars": 0
+  },
+  {
+    "model": "Qwen/Qwen3.5-35B-A3B",
+    "status": 200,
+    "err": null,
+    "first_sec": null,
+    "total_sec": 2.66,
+    "chars": 0
+  },
+  {
+    "model": "Qwen/Qwen3.6-27B",
+    "status": 200,
+    "err": null,
+    "first_sec": null,
+    "total_sec": 3.61,
+    "chars": 0
+  },
+  {
+    "model": "Qwen/Qwen3.5-27B",
+    "status": 200,
+    "err": null,
+    "first_sec": null,
+    "total_sec": 4.21,
+    "chars": 0
+  },
+  {
+    "model": "Qwen/Qwen3.5-122B-A10B",
+    "status": 200,
+    "err": null,
+    "first_sec": null,
+    "total_sec": 6.77,
+    "chars": 0
+  },
+  {
+    "model": "stepfun-ai/Step-3.5-Flash",
+    "status": 200,
+    "err": null,
+    "first_sec": null,
+    "total_sec": 13.16,
+    "chars": 0
+  },
+  {
+    "model": "deepseek-ai/DeepSeek-R1",
+    "status": 0,
+    "err": "wall_timeout",
+    "first_sec": null,
+    "total_sec": 15.0,
+    "chars": 0
+  },
+  {
+    "model": "Qwen/Qwen3-32B",
+    "status": 0,
+    "err": "wall_timeout",
+    "first_sec": null,
+    "total_sec": 15.0,
+    "chars": 0
+  },
+  {
+    "model": "moonshotai/Kimi-K2-Thinking",
+    "status": 0,
+    "err": "wall_timeout",
+    "first_sec": null,
+    "total_sec": 15.0,
+    "chars": 0
+  },
+  {
+    "model": "zai-org/GLM-4.6",
+    "status": 0,
+    "err": "wall_timeout",
+    "first_sec": null,
+    "total_sec": 15.0,
+    "chars": 0
+  },
+  {
+    "model": "zai-org/GLM-4.5-Air",
+    "status": 0,
+    "err": "wall_timeout",
+    "first_sec": null,
+    "total_sec": 15.0,
+    "chars": 0
+  },
+  {
+    "model": "MiniMaxAI/MiniMax-M2.5",
+    "status": 0,
+    "err": "wall_timeout",
+    "first_sec": null,
+    "total_sec": 15.0,
+    "chars": 0
+  },
+  {
+    "model": "Pro/MiniMaxAI/MiniMax-M2.5",
+    "status": 0,
+    "err": "wall_timeout",
+    "first_sec": null,
+    "total_sec": 15.0,
+    "chars": 0
+  }
+]

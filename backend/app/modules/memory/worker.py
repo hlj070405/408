@@ -186,8 +186,9 @@ def _build_tools(db: AsyncSession, user_id: int) -> list[StructuredTool]:
 # ---------- 构图 ----------
 
 def _make_llm():
+    # 记忆分身走 Flash 模型：纯工具调用 + 轻量总结，不需要 Pro 的推理
     return ChatOpenAI(
-        model=settings.DASHSCOPE_CHAT_MODEL,
+        model=settings.DASHSCOPE_MEMORY_MODEL,
         api_key=settings.DASHSCOPE_API_KEY,
         base_url=settings.DASHSCOPE_BASE_URL,
         temperature=0.3,

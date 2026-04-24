@@ -13,7 +13,9 @@ import logging
 import re
 from typing import AsyncIterator, Optional
 
+from fastapi import HTTPException, status
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.agent.graph import build_graph, build_initial_messages
@@ -23,6 +25,7 @@ from app.modules.agent.schemas import (
     ToolCall,
 )
 from app.modules.conversation.dao import ConversationDAO
+from app.modules.conversation.models import Conversation
 from app.modules.points.service import PointsService
 
 logger = logging.getLogger(__name__)
@@ -44,8 +47,17 @@ class AgentService:
             return None
         dao = ConversationDAO(self.db)
         if req.conversation_id:
-            # 信任前端传入；后续扩展可加归属校验
-            return req.conversation_id
+            # 归属校验：必须是当前用户的会话才允许续写
+            row = (
+                await self.db.execute(
+                    select(Conversation).where(Conversation.id == req.conversation_id)
+                )
+            ).scalar_one_or_none()
+            if row is None or row.user_id != self.user_id:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND, detail="对话不存在"
+                )
+            return row.id
         conv = await dao.get_or_create(
             user_id=self.user_id,
             session_key=req.session_key,
@@ -90,8 +102,8 @@ class AgentService:
         if conversation_id is not None:
             await self._persist_new_messages(conversation_id, old_len, messages)
 
-        # 抽取 tool_calls
-        tool_calls = _extract_tool_calls(messages)
+        # 抽取 tool_calls：只看本轮新增的消息，避免把历史工具调用重复返给前端
+        tool_calls = _extract_tool_calls(messages[old_len:])
 
         reply = _final_reply(messages)
 

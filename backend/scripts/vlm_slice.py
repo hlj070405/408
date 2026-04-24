@@ -116,9 +116,9 @@ def build_image_message(pngs: list[bytes], prompt_text: str, mineru_text: str | 
 def call_qwen_vl(messages: list[dict], model: str = "Qwen/Qwen2.5-VL-72B-Instruct", max_tokens: int = 16384) -> tuple[str, dict, float]:
     """流式调用, 实时打印进度 (每 50 字符一次心跳 + 剩余时间估计)。"""
     start = time.time()
-    url = f"{settings.SILICONFLOW_BASE_URL}/chat/completions"
+    url = f"{settings.DASHSCOPE_BASE_URL}/chat/completions"
     headers = {
-        "Authorization": f"Bearer {settings.SILICONFLOW_API_KEY}",
+        "Authorization": f"Bearer {settings.DASHSCOPE_API_KEY}",
         "Content-Type": "application/json",
     }
     payload = {

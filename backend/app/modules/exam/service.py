@@ -58,15 +58,26 @@ class ExamService:
             time_limit_minutes=time_limit_minutes,
         )
 
-    async def submit_exam(self, exam_id: int, answers: dict[int, str], submitted_at: datetime | None = None) -> dict:
+    async def submit_exam(
+        self,
+        exam_id: int,
+        answers: dict[int, str],
+        submitted_at: datetime | None = None,
+        user_id: int | None = None,
+    ) -> dict:
         """
         提交考试，自动判分。
         answers: {question_id: user_answer}
         submitted_at: 前端传来的提交时间（用于校验是否超时）
+        user_id: 当前登录用户，用于归属校验（防止越权提交他人试卷）
         """
         exam = await self.dao.get_exam(exam_id)
         if not exam:
             return {"error": "考试不存在"}
+        if user_id is not None and exam.user_id != user_id:
+            return {"error": "无权操作该试卷"}
+        if exam.is_completed:
+            return {"error": "试卷已提交，不可重复交卷"}
 
         # 防作弊校验：检查是否超时
         if submitted_at and exam.started_at:

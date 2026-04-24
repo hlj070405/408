@@ -1,6 +1,15 @@
 """
 导入 2009-2025 全部 408 真题 + 官方解析 到数据库，并同步灌入 RAG 向量库。
 
+⚠️ 当前状态（2026-04-24 校验）：
+   全部 17 年 × 40 题 = 680 道真题已导入完成，embedding 100% 覆盖，
+   chunk.chunk_metadata.question_id ↔ questions.id 完全对齐。
+   常规开发不需要重跑此脚本；以下情况才需要：
+     - 数据库 reset / 换环境重建
+     - 新增年份的真题 JSON
+     - 切换 embedding 模型后重灌（需 --reset）
+   校验脚本：python -m scripts.check_real_exam_db
+
 双写策略：
   1. `questions` 表：结构化字段，供 SQL 筛选/套卷/筛题（US-3.2、US-3.3）
   2. `knowledge_documents` + `knowledge_chunks`：合并文本 + 向量，供 RAG 语义召回
@@ -11,7 +20,7 @@
 
 用法：
   cd backend
-  python -m scripts.import_real_exams                 # 导入全部年份
+  python -m scripts.import_real_exams                 # 导入全部年份（已存在会跳过）
   python -m scripts.import_real_exams --years 2023 2024
   python -m scripts.import_real_exams --no-embedding  # 只写 Question 表，不灌 RAG（调试用）
   python -m scripts.import_real_exams --reset         # 重置所有真题（慎用）
@@ -240,7 +249,7 @@ async def main():
 
             # 4) 写 chunks
             from app.core.config import get_settings as _gs
-            _model_name = _gs().SILICONFLOW_EMBEDDING_MODEL if not args.no_embedding else None
+            _model_name = _gs().DASHSCOPE_EMBEDDING_MODEL if not args.no_embedding else None
             chunk_objs = []
             for doc, q_src, q_obj, rag_text, emb in zip(
                 doc_objs, to_create, question_objs, rag_texts, embeddings

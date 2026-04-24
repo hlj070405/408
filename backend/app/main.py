@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.core.config import get_settings
-from app.core.database import engine, Base
+from app.core.database import engine
 from app.core.http import http_lifespan
 from app.modules.auth.api import router as auth_router
 from app.modules.quiz.api import router as quiz_router
@@ -37,9 +37,11 @@ import app.modules.points.models  # noqa: F401
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # pgvector extension 需要在 migration 之前存在；Alembic 不管 extension，这里保留
     async with engine.begin() as conn:
         await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-        await conn.run_sync(Base.metadata.create_all)
+    # Schema 迁移统一由 Alembic 管理，启动前请先执行：
+    #   alembic upgrade head
     yield
     async with http_lifespan():
         pass

@@ -30,6 +30,6 @@ class PointsService:
         return acc.balance
 
     async def get_balance(self, user_id: int) -> int:
+        """读路径：若账户不存在则懒创建，但不 commit（交由请求边界统一提交）。"""
         acc = await self._get_or_create(user_id)
-        await self.db.commit()
         return acc.balance

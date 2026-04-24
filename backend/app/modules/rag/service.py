@@ -26,29 +26,35 @@ class RAGService:
 
     # ---- Embedding ----
 
-    async def _get_embedding(self, text: str) -> list[float]:
-        """调用硅基流动 Embedding API。
-        Qwen3-Embedding 系列支持 dimensions 参数做 MRL 截断（保留前 N 维），
-        让我们用 SOTA 模型但保持 DB schema 的 1024 维不变。
+    async def _get_embedding(self, text: str, _max_retries: int = 5) -> list[float]:
+        """调用阿里云百炼 DashScope Embedding API。
+        text-embedding-v4 支持 dimensions 参数截断，
+        保持 DB schema 的 1024 维不变。
+        内置 429 重试逻辑，避免限流导致导入失败。
         """
         client = get_http_client()
         payload: dict = {
-            "model": settings.SILICONFLOW_EMBEDDING_MODEL,
+            "model": settings.DASHSCOPE_EMBEDDING_MODEL,
             "input": text,
+            "dimensions": settings.DASHSCOPE_EMBEDDING_DIM,
         }
-        # 仅 Qwen3-Embedding 系列支持 dimensions；其它模型传了会报错
-        if settings.SILICONFLOW_EMBEDDING_MODEL.startswith("Qwen/Qwen3-Embedding"):
-            payload["dimensions"] = settings.SILICONFLOW_EMBEDDING_DIM
-        resp = await client.post(
-            f"{settings.SILICONFLOW_BASE_URL}/embeddings",
-            headers={"Authorization": f"Bearer {settings.SILICONFLOW_API_KEY}"},
-            json=payload,
-        )
+        for attempt in range(_max_retries):
+            resp = await client.post(
+                f"{settings.DASHSCOPE_BASE_URL}/embeddings",
+                headers={"Authorization": f"Bearer {settings.DASHSCOPE_API_KEY}"},
+                json=payload,
+            )
+            if resp.status_code == 429:
+                wait = min(2 ** attempt, 30)
+                await asyncio.sleep(wait)
+                continue
+            resp.raise_for_status()
+            data = resp.json()
+            return data["data"][0]["embedding"]
         resp.raise_for_status()
-        data = resp.json()
-        return data["data"][0]["embedding"]
+        return []  # unreachable
 
-    async def _batch_embed(self, texts: list[str], concurrency: int = 10) -> list[list[float]]:
+    async def _batch_embed(self, texts: list[str], concurrency: int = 3) -> list[list[float]]:
         """并发批量 embedding，上限 concurrency"""
         sem = asyncio.Semaphore(concurrency)
 
@@ -116,7 +122,7 @@ class RAGService:
                 document_id=doc.id,
                 content=chunk_req.content,
                 embedding=embedding,
-                embedding_model=settings.SILICONFLOW_EMBEDDING_MODEL,
+                embedding_model=settings.DASHSCOPE_EMBEDDING_MODEL,
                 timestamp_start=chunk_req.timestamp_start,
                 timestamp_end=chunk_req.timestamp_end,
                 image_url=chunk_req.image_url,

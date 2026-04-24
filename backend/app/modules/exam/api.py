@@ -14,6 +14,14 @@ from app.modules.exam.service import ExamService
 
 router = APIRouter(prefix="/exam", tags=["套卷模拟"])
 
+# service 返回的 error 文本 → HTTP 状态码映射
+_ERROR_STATUS = {
+    "考试不存在": status.HTTP_404_NOT_FOUND,
+    "无权操作该试卷": status.HTTP_403_FORBIDDEN,
+    "试卷已提交，不可重复交卷": status.HTTP_409_CONFLICT,
+    "答题超时，已自动交卷": status.HTTP_409_CONFLICT,
+}
+
 
 @router.post("/start", response_model=StartExamResponse, summary="开始套卷")
 async def start_exam(
@@ -41,9 +49,12 @@ async def submit_exam(
     user_id: int = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db),
 ):
-    result = await ExamService(db).submit_exam(exam_id, body.answers, body.submitted_at)
+    result = await ExamService(db).submit_exam(
+        exam_id, body.answers, body.submitted_at, user_id=user_id
+    )
     if "error" in result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=result["error"])
+        code = _ERROR_STATUS.get(result["error"], status.HTTP_400_BAD_REQUEST)
+        raise HTTPException(status_code=code, detail=result["error"])
     return result
 
 

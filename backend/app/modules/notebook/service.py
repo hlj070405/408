@@ -86,7 +86,7 @@ class NotebookService:
                     document_id=doc.id,
                     content=text,
                     embedding=emb,
-                    embedding_model=settings.SILICONFLOW_EMBEDDING_MODEL,
+                    embedding_model=settings.DASHSCOPE_EMBEDDING_MODEL,
                     chunk_index=i,
                     chunk_metadata={
                         "notebook_id": notebook.id,

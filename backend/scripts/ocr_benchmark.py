@@ -169,9 +169,9 @@ QWEN_VL_PROMPT = """你是一个 PDF OCR 助手。请把这一页 408 计算机�
 def ocr_with_qwen_vl(page_png: bytes, model: str = "Qwen/Qwen2.5-VL-72B-Instruct") -> tuple[str, float]:
     """调硅基流动上的 Qwen2.5-VL,返回 (markdown, 耗时秒)。"""
     start = time.time()
-    key = settings.SILICONFLOW_API_KEY
+    key = settings.DASHSCOPE_API_KEY
     if not key:
-        raise RuntimeError("SILICONFLOW_API_KEY 未配置")
+        raise RuntimeError("DASHSCOPE_API_KEY 未配置")
 
     b64 = base64.b64encode(page_png).decode()
     payload = {
@@ -189,7 +189,7 @@ def ocr_with_qwen_vl(page_png: bytes, model: str = "Qwen/Qwen2.5-VL-72B-Instruct
         "max_tokens": 8192,
     }
     r = httpx.post(
-        f"{settings.SILICONFLOW_BASE_URL}/chat/completions",
+        f"{settings.DASHSCOPE_BASE_URL}/chat/completions",
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
         json=payload,
         timeout=180,

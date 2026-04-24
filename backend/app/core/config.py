@@ -21,13 +21,17 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
 
-    # SiliconFlow API
-    SILICONFLOW_API_KEY: str = ""
-    SILICONFLOW_BASE_URL: str = "https://api.siliconflow.cn/v1"
-    SILICONFLOW_CHAT_MODEL: str = "deepseek-ai/DeepSeek-V3"
-    SILICONFLOW_EMBEDDING_MODEL: str = "Qwen/Qwen3-Embedding-8B"
-    # MRL 截断维度，必须 <= 模型原生维度，且需与 DB Vector(N) 匹配
-    SILICONFLOW_EMBEDDING_DIM: int = 1024
+    # DashScope API (阿里云百炼)
+    DASHSCOPE_API_KEY: str = ""
+    DASHSCOPE_BASE_URL: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    # 主 Agent 对话模型（推理+教学，需要高能力）
+    # 百炼 2026-04 首发 DeepSeek-V4 系列：deepseek-v4-pro / deepseek-v4-flash
+    DASHSCOPE_CHAT_MODEL: str = "deepseek-v4-pro"
+    # 记忆分身等"纯工具调用/轻推理"场景的廉价快模型（便宜 + 低延迟）
+    DASHSCOPE_MEMORY_MODEL: str = "deepseek-v4-flash"
+    DASHSCOPE_EMBEDDING_MODEL: str = "text-embedding-v4"
+    # 截断维度，必须 <= 模型原生维度，且需与 DB Vector(N) 匹配
+    DASHSCOPE_EMBEDDING_DIM: int = 1024
 
     # MinerU API (PDF OCR)
     MINERU_API_TOKEN: str = ""
