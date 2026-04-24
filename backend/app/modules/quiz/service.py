@@ -69,12 +69,7 @@ class QuizService:
         if q.knowledge_point_id:
             await self.track_dao.upsert_mastery(user_id, q.knowledge_point_id, is_correct)
 
-        # 答对记积分（失败不影响主流程）
-        if is_correct:
-            try:
-                await self.points.award(user_id, 2, f"答对题目 #{req.question_id}")
-            except Exception:
-                pass
+        # 注：积分改由 AI 在对话里通过"给你N积分~"自主给，这里不自动入账
 
         return SubmitAnswerResponse(
             is_correct=is_correct,

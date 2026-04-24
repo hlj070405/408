@@ -29,6 +29,27 @@ class DispatchMemoryArgs(BaseModel):
     """无参数：分身会拿到整段对话的完整副本，无需你总结。"""
 
 
+class ShowQuestionCardArgs(BaseModel):
+    question_id: int = Field(..., description="已有题目 id（DB 里 questions 表的主键）")
+
+
+class ShowQuizCardArgs(BaseModel):
+    """让前端渲染一道你现编的练习卡（不是 DB 里的真题）。"""
+    stem: str = Field(..., description="题干（支持 Markdown/LaTeX）")
+    options: list[str] = Field(
+        ..., description='4 选项列表，每项形如 "A. ..." / "B. ..."',
+    )
+    answer: str = Field(..., description="正确答案字母，如 'A' 或 'AC'")
+    explain: str = Field("", description="解析，用户答完后展示")
+    subject: Optional[str] = Field(None, description="科目: ds/co/os/cn，可选")
+
+
+class ShowCompareCardArgs(BaseModel):
+    title: str
+    columns: list[str] = Field(..., description="表头")
+    rows: list[list[str]] = Field(..., description="每行单元格内容，长度需等于 columns")
+
+
 async def _noop(*_: Any, **__: Any) -> str:
     # 占位；真正执行在自定义 tools_node
     return "impl_in_custom_node"
@@ -66,5 +87,34 @@ def build_main_tool_schemas() -> list[StructuredTool]:
                 "同一轮可多次调用；实在没什么值得记的时候别调。"
             ),
             args_schema=DispatchMemoryArgs,
+        ),
+        StructuredTool.from_function(
+            coroutine=_noop,
+            name="show_question_card",
+            description=(
+                "让前端渲染一道 DB 里的真题/已有题目为可交互卡片。"
+                "用户可直接在卡片上作答并提交，正规进入答题/错题/掌握度记录链路。"
+                "配合 search_similar_questions 获得 question_id 后使用。"
+            ),
+            args_schema=ShowQuestionCardArgs,
+        ),
+        StructuredTool.from_function(
+            coroutine=_noop,
+            name="show_quiz_card",
+            description=(
+                "你现编一道练习题展示给用户（不是 DB 里的真题）。"
+                "系统会把它保存为 mock 题并分配 question_id，用户作答后同样进入错题本（会标记为非真题）。"
+                "用于变体检验、强化某个具体知识点时用，比 Markdown 选项列表体验好得多。"
+            ),
+            args_schema=ShowQuizCardArgs,
+        ),
+        StructuredTool.from_function(
+            coroutine=_noop,
+            name="show_compare_card",
+            description=(
+                "展示一个对比表格（如：三次握手 vs 四次挥手、进程 vs 线程）。"
+                "纯展示、无交互。比 Markdown 表格在手机上更清晰。"
+            ),
+            args_schema=ShowCompareCardArgs,
         ),
     ]

@@ -4,10 +4,13 @@
 - 每个登录用户每次 /chat 若未带 conversation_id/session_key 则新建 Conversation
 - 本轮对话结束后把新增的 message 追加到 conversation_messages
 - 匿名用户不持久化
+- 正则抽取 AI 回复里的"给你N积分~"自动入账
 """
 from __future__ import annotations
 
 import json
+import logging
+import re
 from typing import AsyncIterator, Optional
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
@@ -20,6 +23,13 @@ from app.modules.agent.schemas import (
     ToolCall,
 )
 from app.modules.conversation.dao import ConversationDAO
+from app.modules.points.service import PointsService
+
+logger = logging.getLogger(__name__)
+
+# 匹配 "给你 N 积分" / "给你N积分~" / "奖励你 5 积分" 等 AI 自主奖励
+_POINTS_PATTERN = re.compile(r"给你\s*([1-9]\d{0,2})\s*积分")
+_MAX_POINTS_PER_TURN = 50  # 单轮上限，防通胀
 
 
 class AgentService:
@@ -70,42 +80,51 @@ class AgentService:
                 "messages": initial,
                 "question_id": req.question_id,
                 "user_id": self.user_id,
+                "cards": [],
             }
         )
         messages: list[BaseMessage] = final_state["messages"]
+        cards: list[dict] = final_state.get("cards") or []
 
         # 持久化新增消息
         if conversation_id is not None:
             await self._persist_new_messages(conversation_id, old_len, messages)
 
-        # 抽取 tool_calls 用于返回
-        tool_calls: list[ToolCall] = []
-        tool_results_by_id: dict[str, str] = {}
-        for m in messages:
-            if isinstance(m, ToolMessage):
-                tool_results_by_id[m.tool_call_id] = (
-                    m.content if isinstance(m.content, str) else json.dumps(m.content, ensure_ascii=False)
-                )
-        for m in messages:
-            if isinstance(m, AIMessage) and m.tool_calls:
-                for tc in m.tool_calls:
-                    tool_calls.append(
-                        ToolCall(
-                            tool_name=tc["name"],
-                            tool_args=tc["args"] or {},
-                            result=tool_results_by_id.get(tc["id"]),
-                        )
-                    )
+        # 抽取 tool_calls
+        tool_calls = _extract_tool_calls(messages)
 
-        reply = ""
-        for m in reversed(messages):
-            if isinstance(m, AIMessage) and not m.tool_calls:
-                reply = m.content if isinstance(m.content, str) else str(m.content)
-                break
+        reply = _final_reply(messages)
+
+        # 正则抽积分并入账
+        points_awarded = await self._maybe_award_points(reply)
 
         return AgentChatResponse(
-            reply=reply, tool_calls=tool_calls, conversation_id=conversation_id
+            reply=reply,
+            tool_calls=tool_calls,
+            cards=cards,
+            conversation_id=conversation_id,
+            points_awarded=points_awarded,
         )
+
+    async def _maybe_award_points(self, reply: str) -> int:
+        if self.user_id is None or not reply:
+            return 0
+        match = _POINTS_PATTERN.search(reply)
+        if not match:
+            return 0
+        try:
+            delta = int(match.group(1))
+        except ValueError:
+            return 0
+        if delta <= 0:
+            return 0
+        delta = min(delta, _MAX_POINTS_PER_TURN)
+        try:
+            await PointsService(self.db).award(self.user_id, delta, "AI 奖励")
+        except Exception:  # noqa: BLE001
+            logger.exception("积分入账失败 user_id=%s delta=%s", self.user_id, delta)
+            return 0
+        return delta
 
     # ---------- SSE 流式 ----------
 
@@ -119,12 +138,15 @@ class AgentService:
             "messages": initial,
             "question_id": req.question_id,
             "user_id": self.user_id,
+            "cards": [],
         }
 
         if conversation_id is not None:
             yield _sse("meta", {"conversation_id": conversation_id})
 
         final_messages: list[BaseMessage] = []
+        final_cards: list[dict] = []
+        sent_cards_ids: set[int] = set()  # 基于 id() 去重，防止重复 emit
 
         async for event in graph.astream_events(inputs, version="v2"):
             kind = event["event"]
@@ -149,8 +171,19 @@ class AgentService:
             elif kind == "on_chain_end":
                 data = event.get("data") or {}
                 out = data.get("output")
-                if isinstance(out, dict) and isinstance(out.get("messages"), list):
-                    final_messages = out["messages"]
+                if isinstance(out, dict):
+                    if isinstance(out.get("messages"), list):
+                        final_messages = out["messages"]
+                    # 每次节点结束都扫描 cards，增量 emit
+                    cards = out.get("cards")
+                    if isinstance(cards, list):
+                        for card in cards:
+                            cid = id(card)
+                            if cid in sent_cards_ids:
+                                continue
+                            sent_cards_ids.add(cid)
+                            final_cards.append(card)
+                            yield _sse("card", card)
 
         # 持久化新增消息
         if conversation_id is not None and final_messages:
@@ -158,6 +191,12 @@ class AgentService:
                 await self._persist_new_messages(conversation_id, old_len, final_messages)
             except Exception as e:  # noqa: BLE001
                 yield _sse("warn", {"msg": f"persist failed: {e}"})
+
+        # 抽积分
+        reply = _final_reply(final_messages) if final_messages else ""
+        awarded = await self._maybe_award_points(reply)
+        if awarded > 0:
+            yield _sse("points", {"delta": awarded, "reason": "AI 奖励"})
 
         yield _sse("end", {"conversation_id": conversation_id})
 
@@ -200,3 +239,31 @@ def _to_jsonable(obj):
         return obj
     except (TypeError, ValueError):
         return str(obj)
+
+
+def _extract_tool_calls(messages: list[BaseMessage]) -> list[ToolCall]:
+    tool_results_by_id: dict[str, str] = {}
+    for m in messages:
+        if isinstance(m, ToolMessage):
+            tool_results_by_id[m.tool_call_id] = (
+                m.content if isinstance(m.content, str) else json.dumps(m.content, ensure_ascii=False)
+            )
+    out: list[ToolCall] = []
+    for m in messages:
+        if isinstance(m, AIMessage) and m.tool_calls:
+            for tc in m.tool_calls:
+                out.append(
+                    ToolCall(
+                        tool_name=tc["name"],
+                        tool_args=tc["args"] or {},
+                        result=tool_results_by_id.get(tc["id"]),
+                    )
+                )
+    return out
+
+
+def _final_reply(messages: list[BaseMessage]) -> str:
+    for m in reversed(messages):
+        if isinstance(m, AIMessage) and not m.tool_calls:
+            return m.content if isinstance(m.content, str) else str(m.content)
+    return ""
