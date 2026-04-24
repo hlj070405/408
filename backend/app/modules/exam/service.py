@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.exam.dao import ExamDAO
 from app.modules.exam.models import Exam
 from app.modules.exam.schemas import StartExamResponse, ExamQuestionItem
+from app.modules.points.service import PointsService
 
 
 SUBJECT_LABELS = {"ds": "数据结构", "co": "计算机组成原理", "os": "操作系统", "cn": "计算机网络"}
@@ -95,6 +96,16 @@ class ExamService:
             })
 
         await self.dao.update_score(exam_id, total_score)
+
+        # 交卷记分：总得分就是积分（1分对应1积分），鼓励真做
+        if total_score > 0 and exam.user_id:
+            try:
+                await PointsService(self.dao.db).award(
+                    exam.user_id, int(total_score), f"完成套卷 #{exam_id}（得分 {total_score}）"
+                )
+            except Exception:
+                pass
+
         return {
             "exam_id": exam_id,
             "total_score": total_score,

@@ -10,8 +10,11 @@ class ChatMessage(BaseModel):
 
 class AgentChatRequest(BaseModel):
     messages: list[ChatMessage]
-    question_id: Optional[int] = None  # 关联题目（刷题答疑场景）
+    question_id: Optional[int] = None
     knowledge_point_id: Optional[int] = None
+    # 可选：传入则续写已有会话（DB 持久化）；不传则登录用户自动新建一条会话
+    conversation_id: Optional[int] = None
+    session_key: Optional[str] = None
 
 
 class ToolCall(BaseModel):
@@ -22,5 +25,5 @@ class ToolCall(BaseModel):
 
 class AgentChatResponse(BaseModel):
     reply: str
+    conversation_id: Optional[int] = None
     tool_calls: list[ToolCall] = []
-    rag_results: list[dict] = []  # 召回的知识片段

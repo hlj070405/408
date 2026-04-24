@@ -1,28 +1,18 @@
-"""LangGraph 构建的 408 答疑 Agent。
+"""主 Agent LangGraph。
 
-Graph:
-    START
-     │
-     ▼
-  load_context   # 若 question_id 非空，预取官方答案注入 system prompt（答案锚定）
-     │
-     ▼
-   agent  ◄─┐
-     │     │
-     ▼     │
-  tools ───┘   # 模型决定是否调工具；无 tool_calls 则 END
-     │
-     ▼
-    END
-
-设计要点：
-- 不强制走 RAG，完全交由 LLM 通过 function calling 决定（US-3.8）
-- 官方答案作为 system prompt 锚点注入，降低幻觉（US-4.2）
-- 支持流式（astream_events 桥 SSE）
+设计：
+- 教学人格恒定不变（SYSTEM_PROMPT + 用户档案注入）
+- 3 个工具：fetch_record / search_similar_questions / dispatch_memory
+- 自定义 tools_node：dispatch_memory 特殊处理（deepcopy state.messages 丢后台队列），
+  其它工具走标准实现
+- 主 Agent 完全感知不到记忆模式的存在
 """
 from __future__ import annotations
 
-from typing import Annotated, Optional, TypedDict
+import copy
+import json
+import logging
+from typing import Annotated, Any, Optional, TypedDict
 
 from langchain_core.messages import (
     AIMessage,
@@ -34,34 +24,48 @@ from langchain_core.messages import (
 from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
-from langgraph.prebuilt import ToolNode
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.modules.agent.tools import build_tools
+from app.core.task_queue import enqueue
+from app.modules.agent.tools import build_main_tool_schemas
+from app.modules.memory.service import MemoryService
+from app.modules.memory.worker import _fetch_record_impl, run_memory_mode
 from app.modules.quiz.models import Question
+from app.modules.rag.models import DOC_TYPE_REAL_EXAM
+from app.modules.rag.schemas import RAGQueryRequest
+from app.modules.rag.service import RAGService
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
-SYSTEM_PROMPT = """你是星星作废（Star Void）的 AI 助教，专门辅导计算机考研 408（数据结构 DS / 计算机组成原理 CO / 操作系统 OS / 计算机网络 CN）。
+SYSTEM_PROMPT_BASE = """你是星星作废（Star Void）的 AI 助教，陪伴用户备考计算机 408（DS/CO/OS/CN）。
 
-## 核心原则
-1. **答案锚定**：当对话上下文给出了某道题的官方答案和解析，你的讲解必须以此为准，绝不臆造。
-2. **通用知识交给你的大脑**：408 的概念、原理（进程 vs 线程、TCP 握手、B+ 树等）你已经熟悉，直接讲清楚即可，不需要反复检索。
-3. **检索仅用于以下三件事**（通过工具调用）：
-   - 用户问具体某道题/某年考法时 → `get_question_official` 或 `search_similar_questions`
-   - 用户问"我笔记里写了什么" → `search_user_notes`
-   - 做薄弱点分析时 → `get_user_wrong_history`
-4. **因材施教**：若工具返回用户错题多集中在某考点，讲解要更详细；反之点到为止。
-5. **可视化友好**：涉及算法执行、页表变化、协议交互时，用清晰的编号步骤或表格。
+## 你的角色
+你**既是老师也是学伴**。用户的目标是考上想去的学校，你的目标是让 Ta 真的学会、考出好成绩——用最短路径。
+
+## 教学原则
+- 结论先行，再展开推导；讨厌长篇大段铺垫
+- 408 的核心概念你已经熟得发烫，直接讲清楚即可
+- 必要时主动出题检验（用 `search_similar_questions` 拉同类真题），答对继续推进，答错追根究底
+- 讲解题目时务必以官方答案为锚（通过 `fetch_record(ref='question:<id>')` 拉原题）
+- 按用户档案里的薄弱点主动切入，别等用户问
+
+## 记忆机制
+你有一份长期用户档案（见下方「# 用户档案」），这是你对 Ta 的积累理解。
+当本轮对话暴露了值得长期记住的内容（明确进展、新薄弱点、目标/偏好、好开场白等），
+调用 `dispatch_memory`——后台分身异步整理，你继续和用户对话即可。
+不要在对话里讨论"更新档案"这种元话题，那是后台的事。
+
+如果用户主动说"帮我保存/记一下"，一定要调一次。
 
 ## 风格
-- 中文回答，技术术语精准
-- 必要时给出时间/空间复杂度
-- 不要反复道歉，不要堆砌模板
-- 涉及多个选项辨析时用列表对比
+- 中文回答，精准不啰嗦
+- 多用对比、步骤、小表格让知识清晰
+- 不客套、不重复用户的话、不道歉式开头
+- 让用户有"越聊越带劲"的感觉——适度挑战、及时正反馈
 """
 
 
@@ -69,68 +73,123 @@ SYSTEM_PROMPT = """你是星星作废（Star Void）的 AI 助教，专门辅导
 
 class AgentState(TypedDict):
     messages: Annotated[list[BaseMessage], add_messages]
-    # 会话级上下文，不是 message
     question_id: Optional[int]
-    knowledge_point_id: Optional[int]
     user_id: Optional[int]
+
+
+# ---------- LLM ----------
+
+def _make_llm():
+    return ChatOpenAI(
+        model=settings.DASHSCOPE_CHAT_MODEL,
+        api_key=settings.DASHSCOPE_API_KEY,
+        base_url=settings.DASHSCOPE_BASE_URL,
+        temperature=0.5,
+        max_tokens=2048,
+        timeout=120,
+    )
+
+
+# ---------- 工具真实实现 ----------
+
+async def _search_similar_questions_impl(
+    db: AsyncSession, query: str, subject: Optional[str], top_k: int
+) -> list[dict]:
+    rag = RAGService(db)
+    req = RAGQueryRequest(
+        query=query,
+        subject=subject,
+        doc_type=DOC_TYPE_REAL_EXAM,
+        owner_user_id=None,
+        include_public=True,
+        top_k=top_k,
+    )
+    resp = await rag.query(req)
+    return [
+        {
+            "year": (r.chunk_metadata or {}).get("year"),
+            "number": (r.chunk_metadata or {}).get("number"),
+            "question_id": (r.chunk_metadata or {}).get("question_id"),
+            "subject": (r.chunk_metadata or {}).get("subject"),
+            "answer": (r.chunk_metadata or {}).get("answer"),
+            "score": round(r.score, 4),
+            "content": r.content,
+        }
+        for r in resp.results
+    ]
+
+
+# ---------- 自定义 tools_node ----------
+
+def _build_tools_node(db: AsyncSession, user_id: Optional[int]):
+    async def tools_node(state: AgentState) -> dict:
+        last = state["messages"][-1]
+        if not isinstance(last, AIMessage) or not last.tool_calls:
+            return {}
+
+        new_msgs: list[BaseMessage] = []
+        for tc in last.tool_calls:
+            name = tc["name"]
+            args = tc.get("args") or {}
+            tc_id = tc["id"]
+            try:
+                result = await _dispatch_tool(db, user_id, state, name, args)
+            except Exception as e:  # noqa: BLE001
+                logger.exception("工具 %s 执行失败", name)
+                result = {"error": f"{type(e).__name__}: {e}"}
+            content = (
+                result if isinstance(result, str) else json.dumps(result, ensure_ascii=False)
+            )
+            new_msgs.append(
+                ToolMessage(content=content, tool_call_id=tc_id, name=name)
+            )
+        return {"messages": new_msgs}
+
+    return tools_node
+
+
+async def _dispatch_tool(
+    db: AsyncSession,
+    user_id: Optional[int],
+    state: AgentState,
+    name: str,
+    args: dict,
+) -> Any:
+    if name == "fetch_record":
+        if user_id is None:
+            return {"error": "未登录，无法查私有记录"}
+        return await _fetch_record_impl(db, user_id, args.get("ref", ""))
+
+    if name == "search_similar_questions":
+        return await _search_similar_questions_impl(
+            db,
+            args.get("query", ""),
+            args.get("subject"),
+            int(args.get("top_k", 5)),
+        )
+
+    if name == "dispatch_memory":
+        if user_id is None:
+            return "匿名用户，已忽略（不写记忆）"
+        # 关键：deepcopy 主对话 messages 丢后台队列，主 Agent 秒回
+        snapshot = copy.deepcopy(state["messages"])
+
+        async def _job(uid: int = user_id, snap: list[BaseMessage] = snapshot) -> None:
+            await run_memory_mode(uid, snap)
+
+        await enqueue(user_id, _job)
+        return "已派发记忆整理任务（后台进行中，你无需等待）"
+
+    return {"error": f"未知工具: {name}"}
 
 
 # ---------- 节点 ----------
 
-def _make_llm():
-    """硅基流动 OpenAI 兼容端点"""
-    return ChatOpenAI(
-        model=settings.SILICONFLOW_CHAT_MODEL,
-        api_key=settings.SILICONFLOW_API_KEY,
-        base_url=settings.SILICONFLOW_BASE_URL,
-        temperature=0.6,
-        max_tokens=2048,
-        timeout=60,
-    )
-
-
-async def _load_context_node(state: AgentState, db: AsyncSession):
-    """若 question_id 非空，预取官方答案并作为 SystemMessage 追加（答案锚定）。
-    只在本轮第一次进入时注入，避免重复。
-    返回 None = 不更新 state（LangGraph 要求：返回 dict 时必须至少更新一个 state 键）。
-    """
-    msgs = list(state["messages"])
-    # 避免重复注入：检查已有 system 里是否已经带有 "[题目上下文]" 标记
-    if any(isinstance(m, SystemMessage) and "[题目上下文]" in m.content for m in msgs):
-        return None
-
-    qid = state.get("question_id")
-    if not qid:
-        return None
-
-    row = (
-        await db.execute(select(Question).where(Question.id == qid))
-    ).scalar_one_or_none()
-    if not row:
-        return None
-
-    ctx = (
-        f"[题目上下文] 当前用户正在看以下这道题，请以此为锚点讲解：\n"
-        f"- question_id = {row.id}\n"
-        f"- 年份/科目 = {row.year} / {row.subject.value if row.subject else '?'}\n"
-        f"- 题干：{row.content}\n"
-    )
-    if row.options:
-        ctx += f"- 选项：{row.options}\n"
-    if row.answer:
-        ctx += f"- 官方答案（权威）：{row.answer}\n"
-    if row.explanation:
-        ctx += f"- 官方解析（权威，讲解时请以此为准）：{row.explanation}\n"
-
-    return {"messages": [SystemMessage(content=ctx)]}
-
-
 def _build_agent_node(llm_with_tools):
-    async def _agent_node(state: AgentState) -> dict:
-        # LLM 自己看 messages 决定是否调工具
-        response = await llm_with_tools.ainvoke(state["messages"])
-        return {"messages": [response]}
-    return _agent_node
+    async def agent_node(state: AgentState) -> dict:
+        resp = await llm_with_tools.ainvoke(state["messages"])
+        return {"messages": [resp]}
+    return agent_node
 
 
 def _should_continue(state: AgentState) -> str:
@@ -140,35 +199,75 @@ def _should_continue(state: AgentState) -> str:
     return END
 
 
+async def _load_context_node(state: AgentState, db: AsyncSession) -> dict | None:
+    """把题目上下文（可选）与用户档案（登录时）拼成 SystemMessage 注入一次。"""
+    msgs = list(state["messages"])
+    # 避免重复注入
+    if any(isinstance(m, SystemMessage) and "[上下文注入]" in m.content for m in msgs):
+        return None
+
+    parts: list[str] = ["[上下文注入]"]
+
+    # 用户档案
+    user_id = state.get("user_id")
+    if user_id is not None:
+        try:
+            profile = await MemoryService(db).get_profile(user_id)
+            parts.append("# 用户档案（长期记忆，只读；通过 dispatch_memory 触发异步更新）\n" + profile)
+        except Exception:  # noqa: BLE001
+            logger.exception("加载用户档案失败 user_id=%s", user_id)
+
+    # 当前题目（刷题答疑场景）
+    qid = state.get("question_id")
+    if qid:
+        row = (
+            await db.execute(select(Question).where(Question.id == qid))
+        ).scalar_one_or_none()
+        if row:
+            q_ctx = (
+                f"\n# 当前题目 (question_id={row.id})\n"
+                f"- 年份/科目: {row.year} / {row.subject.value if row.subject else '?'}\n"
+                f"- 题干: {row.content}\n"
+            )
+            if row.options:
+                q_ctx += f"- 选项: {row.options}\n"
+            if row.answer:
+                q_ctx += f"- 官方答案（权威）: {row.answer}\n"
+            if row.explanation:
+                q_ctx += f"- 官方解析（权威）: {row.explanation}\n"
+            parts.append(q_ctx)
+
+    if len(parts) == 1:
+        return None  # 没有任何可注入内容
+
+    return {"messages": [SystemMessage(content="\n\n".join(parts))]}
+
+
 # ---------- 构图 ----------
 
 def build_graph(db: AsyncSession, user_id: Optional[int]):
-    """
-    每次请求构造一张图：工具被闭包绑定到这次请求的 db/user_id 上。
-    这样 tool 里能用 async SQL + RAG 而不用全局状态。
-    """
-    tools = build_tools(db, user_id)
-    llm = _make_llm().bind_tools(tools)
+    tools = build_main_tool_schemas()
+    llm_with_tools = _make_llm().bind_tools(tools)
 
-    async def load_ctx(state: AgentState) -> dict:
+    async def load_ctx(state: AgentState) -> dict | None:
         return await _load_context_node(state, db)
 
     graph = StateGraph(AgentState)
     graph.add_node("load_context", load_ctx)
-    graph.add_node("agent", _build_agent_node(llm))
-    graph.add_node("tools", ToolNode(tools))
+    graph.add_node("agent", _build_agent_node(llm_with_tools))
+    graph.add_node("tools", _build_tools_node(db, user_id))
 
     graph.add_edge(START, "load_context")
     graph.add_edge("load_context", "agent")
-    graph.add_conditional_edges("agent", _should_continue, {"tools": "tools", END: END})
+    graph.add_conditional_edges(
+        "agent", _should_continue, {"tools": "tools", END: END}
+    )
     graph.add_edge("tools", "agent")
-
     return graph.compile()
 
 
 def build_initial_messages(user_messages: list[dict]) -> list[BaseMessage]:
-    """把 API 层传入的 [{role, content}] 转换为 LangChain 消息，并前置 SYSTEM_PROMPT。"""
-    out: list[BaseMessage] = [SystemMessage(content=SYSTEM_PROMPT)]
+    out: list[BaseMessage] = [SystemMessage(content=SYSTEM_PROMPT_BASE)]
     for m in user_messages:
         role = m.get("role")
         content = m.get("content", "")
@@ -178,5 +277,4 @@ def build_initial_messages(user_messages: list[dict]) -> list[BaseMessage]:
             out.append(AIMessage(content=content))
         elif role == "system":
             out.append(SystemMessage(content=content))
-        # tool 消息由图内部产生，不从 API 层恢复
     return out

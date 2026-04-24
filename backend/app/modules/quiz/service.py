@@ -69,6 +69,13 @@ class QuizService:
         if q.knowledge_point_id:
             await self.track_dao.upsert_mastery(user_id, q.knowledge_point_id, is_correct)
 
+        # 答对记积分（失败不影响主流程）
+        if is_correct:
+            try:
+                await self.points.award(user_id, 2, f"答对题目 #{req.question_id}")
+            except Exception:
+                pass
+
         return SubmitAnswerResponse(
             is_correct=is_correct,
             correct_answer=q.answer,

@@ -16,6 +16,9 @@ from app.modules.track.api import router as track_router
 from app.modules.notebook.api import router as notebook_router
 from app.modules.exam.api import router as exam_router
 from app.modules.real_exam.api import router as real_exam_router
+from app.modules.home.api import router as home_router
+from app.modules.points.api import router as points_router
+from app.modules.conversation.api import router as conversation_router
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
@@ -27,6 +30,9 @@ import app.modules.rag.models  # noqa: F401
 import app.modules.track.models  # noqa: F401
 import app.modules.notebook.models  # noqa: F401
 import app.modules.exam.models  # noqa: F401
+import app.modules.memory.models  # noqa: F401
+import app.modules.conversation.models  # noqa: F401
+import app.modules.points.models  # noqa: F401
 
 
 @asynccontextmanager
@@ -74,6 +80,9 @@ app.include_router(track_router, prefix="/api/v1")
 app.include_router(notebook_router, prefix="/api/v1")
 app.include_router(real_exam_router, prefix="/api/v1")
 app.include_router(exam_router, prefix="/api/v1")
+app.include_router(home_router, prefix="/api/v1")
+app.include_router(points_router, prefix="/api/v1")
+app.include_router(conversation_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["系统"])
