@@ -1,0 +1,95 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0a0a0f;
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Scrollbar styling */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 4px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 2px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Prose overrides for dark theme markdown */
+.prose {
+  color: rgba(255, 255, 255, 0.85);
+}
+.prose h1, .prose h2, .prose h3, .prose h4 {
+  color: rgba(255, 255, 255, 0.95);
+  margin-top: 1.2em;
+  margin-bottom: 0.5em;
+}
+.prose p {
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+  line-height: 1.7;
+}
+.prose a {
+  color: #a78bfa;
+}
+.prose strong {
+  color: rgba(255, 255, 255, 0.95);
+}
+.prose code:not(pre code) {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  color: #e2b6ff;
+}
+.prose blockquote {
+  border-left: 3px solid rgba(167, 139, 250, 0.5);
+  padding-left: 1em;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0.8em 0;
+}
+.prose table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.prose th, .prose td {
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 0.85em;
+}
+.prose th {
+  background: rgba(255, 255, 255, 0.08);
+  font-weight: 600;
+}
+.prose ul, .prose ol {
+  padding-left: 1.5em;
+  margin: 0.5em 0;
+}
+.prose li {
+  margin: 0.25em 0;
+}
+.prose hr {
+  border-color: rgba(255, 255, 255, 0.1);
+  margin: 1.5em 0;
+}
+
+/* KaTeX overrides */
+.katex {
+  font-size: 1em !important;
+  color: rgba(255, 255, 255, 0.9);
+}

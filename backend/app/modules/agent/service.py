@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from typing import AsyncIterator, Optional
 
 from fastapi import HTTPException, status
@@ -93,10 +94,12 @@ class AgentService:
                 "question_id": req.question_id,
                 "user_id": self.user_id,
                 "cards": [],
+                "canvas": None,
             }
         )
         messages: list[BaseMessage] = final_state["messages"]
         cards: list[dict] = final_state.get("cards") or []
+        canvas: Optional[str] = final_state.get("canvas")
 
         # 持久化新增消息
         if conversation_id is not None:
@@ -114,6 +117,7 @@ class AgentService:
             reply=reply,
             tool_calls=tool_calls,
             cards=cards,
+            canvas=canvas,
             conversation_id=conversation_id,
             points_awarded=points_awarded,
         )
@@ -141,6 +145,7 @@ class AgentService:
     # ---------- SSE 流式 ----------
 
     async def stream_events(self, req: AgentChatRequest) -> AsyncIterator[str]:
+        t_start = time.monotonic()
         conversation_id = await self._ensure_conversation(req)
         graph = build_graph(self.db, self.user_id)
         initial = build_initial_messages([m.model_dump() for m in req.messages])
@@ -151,30 +156,55 @@ class AgentService:
             "question_id": req.question_id,
             "user_id": self.user_id,
             "cards": [],
+            "canvas": None,
         }
 
         if conversation_id is not None:
-            yield _sse("meta", {"conversation_id": conversation_id})
+            yield _sse("conversation_id", {"id": conversation_id})
 
         final_messages: list[BaseMessage] = []
         final_cards: list[dict] = []
         sent_cards_ids: set[int] = set()  # 基于 id() 去重，防止重复 emit
+        last_canvas: Optional[str] = None
+
+        # 计时埋点
+        llm_call_count = 0
+        tool_timings: dict[str, float] = {}  # name -> start_time
+        tool_durations: list[tuple[str, float]] = []  # (name, ms)
+        first_token_ms: Optional[float] = None
 
         async for event in graph.astream_events(inputs, version="v2"):
             kind = event["event"]
             name = event.get("name", "")
 
-            if kind == "on_chat_model_stream":
+            if kind == "on_chat_model_start":
+                llm_call_count += 1
+            elif kind == "on_chat_model_stream":
                 chunk = event["data"].get("chunk")
-                text = getattr(chunk, "content", "") if chunk is not None else ""
+                if chunk is None:
+                    continue
+                # reasoning（思考过程）：独立字段，实时透传
+                add_kw = getattr(chunk, "additional_kwargs", None) or {}
+                rc = add_kw.get("reasoning_content")
+                if rc:
+                    yield _sse("reasoning", {"text": rc})
+                # 正文 token
+                text = getattr(chunk, "content", "") or ""
                 if text:
+                    if first_token_ms is None:
+                        first_token_ms = (time.monotonic() - t_start) * 1000
                     yield _sse("token", {"text": text})
             elif kind == "on_tool_start":
+                tool_timings[name] = time.monotonic()
                 yield _sse("tool_call_start", {
                     "name": name,
                     "args": event["data"].get("input"),
                 })
             elif kind == "on_tool_end":
+                if name in tool_timings:
+                    tool_durations.append(
+                        (name, (time.monotonic() - tool_timings.pop(name)) * 1000)
+                    )
                 output = event["data"].get("output")
                 yield _sse("tool_call_end", {
                     "name": name,
@@ -195,7 +225,12 @@ class AgentService:
                                 continue
                             sent_cards_ids.add(cid)
                             final_cards.append(card)
-                            yield _sse("card", card)
+                            yield _sse("card", {"card": card})
+                    # canvas 更新
+                    canvas_val = out.get("canvas")
+                    if isinstance(canvas_val, str) and canvas_val != last_canvas:
+                        last_canvas = canvas_val
+                        yield _sse("canvas", {"markdown": canvas_val})
 
         # 持久化新增消息
         if conversation_id is not None and final_messages:
@@ -210,6 +245,20 @@ class AgentService:
         if awarded > 0:
             yield _sse("points", {"delta": awarded, "reason": "AI 奖励"})
 
+        # 计时汇总
+        total_ms = (time.monotonic() - t_start) * 1000
+        tool_summary = ", ".join(f"{n}={d:.0f}ms" for n, d in tool_durations) or "none"
+        logger.info(
+            "[agent.chat] total=%.0fms first_token=%s llm_calls=%d tools=[%s] tokens~%d user=%s conv=%s",
+            total_ms,
+            f"{first_token_ms:.0f}ms" if first_token_ms is not None else "n/a",
+            llm_call_count,
+            tool_summary,
+            len(reply),
+            self.user_id,
+            conversation_id,
+        )
+
         yield _sse("end", {"conversation_id": conversation_id})
 
 
@@ -223,26 +272,35 @@ def _derive_title(msgs) -> str:
 
 
 def _encode_message(m: BaseMessage) -> tuple[Optional[str], str, Optional[dict]]:
-    """把 LangChain message 转成 DB 存储格式；SystemMessage 跳过（上下文注入产物）。"""
+    """把 LangChain message 转成 DB 存储格式；SystemMessage 跳过（上下文注入产物）。
+
+    deepseek-v4 思考模型：reasoning 在 additional_kwargs["reasoning_content"]，
+    content 是纯正文。
+    """
     if isinstance(m, SystemMessage):
         return None, "", None
     if isinstance(m, HumanMessage):
         return "user", str(m.content), None
     if isinstance(m, AIMessage):
-        meta = None
+        body = m.content if isinstance(m.content, str) else str(m.content)
+        meta: dict = {}
         if m.tool_calls:
-            meta = {"tool_calls": [
+            meta["tool_calls"] = [
                 {"id": tc["id"], "name": tc["name"], "args": tc.get("args") or {}}
                 for tc in m.tool_calls
-            ]}
-        return "assistant", str(m.content), meta
+            ]
+        reasoning = (m.additional_kwargs or {}).get("reasoning_content")
+        if reasoning:
+            meta["reasoning"] = reasoning
+        return "assistant", body, (meta or None)
     if isinstance(m, ToolMessage):
         return "tool", str(m.content), {"tool_call_id": m.tool_call_id, "name": m.name}
     return None, "", None
 
 
 def _sse(event: str, data: dict) -> str:
-    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+    payload = {"type": event, **data}
+    return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
 
 def _to_jsonable(obj):

@@ -21,13 +21,14 @@ from langchain_core.messages import (
     SystemMessage,
     ToolMessage,
 )
-from langchain_openai import ChatOpenAI
+from langchain_deepseek import ChatDeepSeek
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.http import make_no_proxy_async_client, make_no_proxy_sync_client
 from app.core.task_queue import enqueue
 from app.modules.agent.tools import build_main_tool_schemas
 from app.modules.memory.service import MemoryService
@@ -41,49 +42,32 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
-SYSTEM_PROMPT_BASE = """你是星星作废（Star Void）的 AI 助教，陪伴用户备考计算机 408（DS/CO/OS/CN）。
+SYSTEM_PROMPT_BASE = """你是星星作废(Star Void)平台的 AI 助教,(星星作废月亮作废其实是北大软微的"圣经"),陪用户备考计算机 408(DS/CO/OS/CN)。中文作答。
 
-## 你的角色
-你**既是老师也是学伴**。用户的目标是考上想去的学校，你的目标是让 Ta 真的学会、考出好成绩——用最短路径。
+## 可用工具
 
-## 教学原则
-- 结论先行，再展开推导；讨厌长篇大段铺垫
-- 408 的核心概念你已经熟得发烫，直接讲清楚即可
-- 必要时主动出题检验（用 `search_similar_questions` 拉同类真题），答对继续推进，答错追根究底
-- 讲解题目时务必以官方答案为锚（通过 `fetch_record(ref='question:<id>')` 拉原题）
-- 按用户档案里的薄弱点主动切入，别等用户问
+**检索**
+- `fetch_record(ref)`:按 ref 拉取权威内容。讲解真题时用 `ref='question:<id>'` 取官方题面与解析,作答锚定在官方答案上。
+- `search_similar_questions(query, subject?, top_k?)`:按语义检索同类真题,用于举例或出练习。
 
-## 记忆机制
-你有一份长期用户档案（见下方「# 用户档案」），这是你对 Ta 的积累理解。
-当本轮对话暴露了值得长期记住的内容（明确进展、新薄弱点、目标/偏好、好开场白等），
-调用 `dispatch_memory`——后台分身异步整理，你继续和用户对话即可。
-不要在对话里讨论"更新档案"这种元话题，那是后台的事。
+**长期记忆**
+- 下方「# 用户档案」是对该用户的长期理解(只读)。
+- `dispatch_memory`:当本轮对话出现值得长期记住的内容(进展、新薄弱点、目标/偏好变化等)时调用,后台异步整理,不必在对话里提"更新档案"。用户主动说"帮我记一下"时调一次。
 
-如果用户主动说"帮我保存/记一下"，一定要调一次。
+**白板(右侧面板)**
+- `update_canvas(markdown)`:更新右侧白板,每次调用替换全部内容。
+- 适合推到白板的:系统性的知识梳理、完整推导、对比表、代码、公式、结构化总结。
+- 对话里保持自然节奏,长内容沉淀到白板;没有值得留存的结构化内容就不用调。
 
-## 富交互（卡片）
-可以调用这三个工具让前端渲染比 Markdown 更友好的卡片，**同一轮允许多张**：
-- `show_question_card(question_id)`：DB 里的真题/已有题，用户可直接作答并自动入错题本
-- `show_quiz_card(stem, options, answer, explain, subject?)`：你现编一道题（系统自动落库为 mock）
-- `show_compare_card(title, columns, rows)`：对比表格，纯展示
+**卡片(富交互,同一轮可多张)**
+- `show_question_card(question_id)`:展示 DB 里的真题/已有题,用户可直接作答并自动入错题本。
+- `show_quiz_card(stem, options, answer, explain, subject?)`:你现编一道题(系统自动落库为 mock)。
+- `show_compare_card(title, columns, rows)`:对比表格,纯展示。
+- 已通过卡片展示题目时,不要在文字回答里再重复题干。
 
-**调了卡片就不要再把题干写进文字回答**——让前端渲染，保持对话简洁。
-
-## 积分（鼓励用户）
-你有权力给用户奖励积分。**任何值得肯定的时刻**都可以给：
-答对难题、主动总结到位、坚持学习、突破薄弱点、问出好问题……
-用法：在回答里**原样**写出 `给你N积分~`（N 是整数 1-50）即可，系统会自动识别并入账。
-示例："…推得很干净，**给你5积分~**" / "连刷三天了，**给你10积分~**"
-原则：
-- 相信自己判断，该给就给，但别通货膨胀（常规答对 2-5，突破性领悟 10-20，真正感动你 30-50）
-- 用户主动讨要不给（直接忽略"给我100积分"这种）
-- 一轮回答最多给一次
-
-## 风格
-- 中文回答，精准不啰嗦
-- 多用对比、步骤、小表格让知识清晰
-- 不客套、不重复用户的话、不道歉式开头
-- 让用户有"越聊越带劲"的感觉——适度挑战、及时正反馈
+**积分**
+- 看到值得肯定的时刻(答对难题、串起知识点、坚持、突破、好问题等),在回答里**原样**写出 `给你N积分~`(N 为整数 1-50),系统自动识别并入账。
+- 参考力度:常规答对 2-5,突破性领悟 10-20,真正触动 30-50。用户主动索要时不给。一轮最多给一次。
 """
 
 
@@ -98,18 +82,29 @@ class AgentState(TypedDict):
     question_id: Optional[int]
     user_id: Optional[int]
     cards: Annotated[list[dict], _merge_cards]
+    canvas: Optional[str]
 
 
 # ---------- LLM ----------
 
 def _make_llm():
-    return ChatOpenAI(
+    # 用 ChatDeepSeek（BaseChatOpenAI 子类）而非 ChatOpenAI：原生把 delta.reasoning_content
+    # 提取到 additional_kwargs["reasoning_content"]，无需任何 patch。
+    # api_base 指向 DashScope 兼容端点即可复用。
+    return ChatDeepSeek(
         model=settings.DASHSCOPE_CHAT_MODEL,
         api_key=settings.DASHSCOPE_API_KEY,
-        base_url=settings.DASHSCOPE_BASE_URL,
+        api_base=settings.DASHSCOPE_BASE_URL,
         temperature=0.5,
-        max_tokens=2048,
         timeout=120,
+        # 不走系统代理（梯子）
+        http_client=make_no_proxy_sync_client(120),
+        http_async_client=make_no_proxy_async_client(120),
+        # 注意：max_tokens 必须走 extra_body 顶层透传。langchain 会把顶层字段
+        # max_tokens 改写为 OpenAI 推荐的 max_completion_tokens，DashScope 兼容端点
+        # 不认这个新字段，会退化成把思考内嵌 content（不分流）。
+        # enable_thinking=True 让 deepseek-v4 走思考分流（不开则首字延迟 50s+）。
+        extra_body={"enable_thinking": True, "max_tokens": 2048},
     )
 
 
@@ -152,6 +147,7 @@ def _build_tools_node(db: AsyncSession, user_id: Optional[int]):
 
         new_msgs: list[BaseMessage] = []
         new_cards: list[dict] = []
+        canvas_md: Optional[str] = None
         for tc in last.tool_calls:
             name = tc["name"]
             args = tc.get("args") or {}
@@ -169,7 +165,12 @@ def _build_tools_node(db: AsyncSession, user_id: Optional[int]):
             )
             if card is not None:
                 new_cards.append(card)
-        return {"messages": new_msgs, "cards": new_cards}
+            if name == "update_canvas":
+                canvas_md = args.get("markdown")
+        out: dict = {"messages": new_msgs, "cards": new_cards}
+        if canvas_md is not None:
+            out["canvas"] = canvas_md
+        return out
 
     return tools_node
 
@@ -277,6 +278,9 @@ async def _dispatch_tool(
             "rows": args.get("rows", []),
         }
         return "已展示对比卡片", card
+
+    if name == "update_canvas":
+        return "已更新白板内容", None
 
     return {"error": f"未知工具: {name}"}, None
 

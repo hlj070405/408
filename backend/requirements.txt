@@ -18,6 +18,9 @@ pymupdf==1.24.14
 pyyaml==6.0.2
 
 # LangGraph agent stack
-langgraph==0.2.45
-langchain-core==0.3.21
-langchain-openai==0.2.10
+langgraph==1.1.9
+langgraph-prebuilt==1.0.11
+langchain-core==1.3.2
+langchain-openai==1.2.1
+# DashScope/DeepSeek 兼容端点用此类，原生提取 reasoning_content（无需 monkey-patch）
+langchain-deepseek==1.0.1

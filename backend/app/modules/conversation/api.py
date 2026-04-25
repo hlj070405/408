@@ -41,6 +41,16 @@ class ConversationDetail(BaseModel):
     updated_at: str
 
 
+def _build_message_item(m) -> "MessageItem":
+    return MessageItem(
+        id=m.id,
+        role=m.role,
+        content=m.content or "",
+        meta=dict(m.meta) if m.meta else None,
+        created_at=m.created_at.isoformat(),
+    )
+
+
 # ---------- Routes ----------
 
 @router.get("", response_model=list[ConversationBrief], summary="我的对话列表")
@@ -77,16 +87,7 @@ async def get_conversation(
         session_key=conv.session_key,
         created_at=conv.created_at.isoformat(),
         updated_at=conv.updated_at.isoformat(),
-        messages=[
-            MessageItem(
-                id=m.id,
-                role=m.role,
-                content=m.content,
-                meta=m.meta,
-                created_at=m.created_at.isoformat(),
-            )
-            for m in conv.messages
-        ],
+        messages=[_build_message_item(m) for m in conv.messages],
     )
 
 

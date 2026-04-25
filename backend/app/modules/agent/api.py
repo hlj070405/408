@@ -30,11 +30,15 @@ async def agent_chat_stream(
     user_id: Optional[int] = Depends(get_current_user_id_optional),
     db: AsyncSession = Depends(get_db),
 ):
-    """SSE 流式返回。事件类型：
+    """SSE 流式返回。每行格式 `data: {json}\n\n`，JSON 含 type 字段：
+    - `conversation_id`: 会话 ID {id}
     - `token`: LLM 输出增量 {text}
     - `tool_call_start`: 调用工具 {name, args}
     - `tool_call_end`: 工具返回 {name, output}
-    - `end`: 对话结束
+    - `canvas`: 白板更新 {markdown}
+    - `card`: 富交互卡片
+    - `points`: 积分奖励 {delta, reason}
+    - `end`: 对话结束 {conversation_id}
     """
     service = AgentService(db, user_id=user_id)
     return StreamingResponse(

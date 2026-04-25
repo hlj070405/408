@@ -28,4 +28,5 @@ class AgentChatResponse(BaseModel):
     conversation_id: Optional[int] = None
     tool_calls: list[ToolCall] = []
     cards: list[dict] = []
+    canvas: Optional[str] = None
     points_awarded: int = 0

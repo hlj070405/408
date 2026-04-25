@@ -187,6 +187,7 @@ def _build_tools(db: AsyncSession, user_id: int) -> list[StructuredTool]:
 
 def _make_llm():
     # 记忆分身走 Flash 模型：纯工具调用 + 轻量总结，不需要 Pro 的推理
+    from app.core.http import make_no_proxy_async_client, make_no_proxy_sync_client
     return ChatOpenAI(
         model=settings.DASHSCOPE_MEMORY_MODEL,
         api_key=settings.DASHSCOPE_API_KEY,
@@ -194,6 +195,9 @@ def _make_llm():
         temperature=0.3,
         max_tokens=2048,
         timeout=60,
+        # 不走系统代理（梯子）
+        http_client=make_no_proxy_sync_client(60),
+        http_async_client=make_no_proxy_async_client(60),
     )
 
 

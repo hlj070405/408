@@ -50,6 +50,13 @@ class ShowCompareCardArgs(BaseModel):
     rows: list[list[str]] = Field(..., description="每行单元格内容，长度需等于 columns")
 
 
+class UpdateCanvasArgs(BaseModel):
+    markdown: str = Field(
+        ...,
+        description="要展示在右侧白板上的 Markdown 内容。支持标题、列表、表格、代码块、LaTeX 公式。每次调用会替换整个白板。",
+    )
+
+
 async def _noop(*_: Any, **__: Any) -> str:
     # 占位；真正执行在自定义 tools_node
     return "impl_in_custom_node"
@@ -116,5 +123,17 @@ def build_main_tool_schemas() -> list[StructuredTool]:
                 "纯展示、无交互。比 Markdown 表格在手机上更清晰。"
             ),
             args_schema=ShowCompareCardArgs,
+        ),
+        StructuredTool.from_function(
+            coroutine=_noop,
+            name="update_canvas",
+            description=(
+                "更新右侧白板区的内容。白板是独立于对话的展示面板，适合放："
+                "详细的知识梳理、步骤推导、对比表格、代码示例、公式推导等。"
+                "你的对话回复保持简洁，把长篇结构化内容推到白板上。"
+                "每次调用会替换整个白板，所以需要包含完整内容。"
+                "使用 Markdown 格式（支持标题、列表、表格、代码块、LaTeX）。"
+            ),
+            args_schema=UpdateCanvasArgs,
         ),
     ]
