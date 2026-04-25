@@ -10,6 +10,7 @@ from app.core.database import Base
 # doc_type 值域（字符串常量，避免枚举迁移成本）
 DOC_TYPE_REAL_EXAM = "real_exam_question"   # 官方真题+解析（公共）
 DOC_TYPE_USER_NOTE = "user_note"            # 用户上传笔记（私有）
+DOC_TYPE_MASTERY_NOTE = "user_mastery_note" # 用户题目掌握摘要（私有，自动生成）
 DOC_TYPE_WIKI = "wiki"                      # 公开资料（预留）
 DOC_TYPE_CUSTOM = "custom"
 

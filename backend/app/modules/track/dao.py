@@ -3,7 +3,7 @@ from typing import Optional, Sequence
 from sqlalchemy import select, func, Integer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.track.models import UserKnowledgeMastery, StudySession
+from app.modules.track.models import UserKnowledgeMastery, UserQuestionNote, StudySession
 from app.modules.quiz.models import UserAnswer, Question, KnowledgePoint
 
 
@@ -121,3 +121,111 @@ class TrackDAO:
         )
         result = await self.db.execute(stmt)
         return [dict(r._mapping) for r in result.all()]
+
+    async def get_mastery_detail(
+        self, user_id: int, subject: Optional[str] = None
+    ) -> list[dict]:
+        """按知识点维度返回真题掌握统计（含最新掌握摘要）。
+
+        返回每行: {
+            knowledge_point_id, knowledge_point_code, knowledge_point_name,
+            subject, total_real_questions, attempted, correct, mastery_level,
+            latest_note
+        }
+        """
+        from app.modules.quiz.models import QuestionSource
+
+        # 1. 每个知识点下的真题总数
+        total_q_stmt = (
+            select(
+                KnowledgePoint.id.label("kp_id"),
+                KnowledgePoint.code.label("kp_code"),
+                KnowledgePoint.name.label("kp_name"),
+                KnowledgePoint.subject.label("subject"),
+                func.count(Question.id).label("total_real_questions"),
+            )
+            .join(Question, Question.knowledge_point_id == KnowledgePoint.id)
+            .where(Question.source == QuestionSource.REAL_EXAM)
+            .group_by(KnowledgePoint.id)
+        )
+        if subject:
+            total_q_stmt = total_q_stmt.where(KnowledgePoint.subject == subject)
+        result = await self.db.execute(total_q_stmt)
+        kp_rows = result.all()
+
+        if not kp_rows:
+            return []
+
+        kp_ids = [r.kp_id for r in kp_rows]
+
+        # 2. 用户在这些知识点下的答题统计
+        mastery_map: dict[int, dict] = {}
+        if kp_ids:
+            user_stmt = (
+                select(
+                    UserKnowledgeMastery.knowledge_point_id,
+                    UserKnowledgeMastery.total_attempts,
+                    UserKnowledgeMastery.correct_count,
+                    UserKnowledgeMastery.mastery_level,
+                )
+                .where(
+                    UserKnowledgeMastery.user_id == user_id,
+                    UserKnowledgeMastery.knowledge_point_id.in_(kp_ids),
+                )
+            )
+            result2 = await self.db.execute(user_stmt)
+            for r in result2.all():
+                mastery_map[r.knowledge_point_id] = {
+                    "attempted": r.total_attempts,
+                    "correct": r.correct_count,
+                    "mastery_level": r.mastery_level,
+                }
+
+        # 3. 最新掌握摘要（每个知识点取最新一条 note，通过 question 关联）
+        note_map: dict[int, str] = {}
+        if kp_ids:
+            # 子查询：每个 question_id 的最新 note
+            latest_note_sub = (
+                select(
+                    UserQuestionNote.question_id,
+                    func.max(UserQuestionNote.created_at).label("latest_at"),
+                )
+                .where(UserQuestionNote.user_id == user_id)
+                .group_by(UserQuestionNote.question_id)
+                .subquery()
+            )
+            # 关联 question → knowledge_point_id
+            note_stmt = (
+                select(
+                    Question.knowledge_point_id,
+                    UserQuestionNote.note,
+                )
+                .join(latest_note_sub, UserQuestionNote.question_id == latest_note_sub.c.question_id)
+                .join(Question, UserQuestionNote.question_id == Question.id)
+                .where(
+                    UserQuestionNote.user_id == user_id,
+                    Question.knowledge_point_id.in_(kp_ids),
+                    UserQuestionNote.created_at == latest_note_sub.c.latest_at,
+                )
+            )
+            result3 = await self.db.execute(note_stmt)
+            for r in result3.all():
+                # 同一知识点可能有多条 note（不同题目），取最后一条覆盖
+                note_map[r.knowledge_point_id] = r.note
+
+        # 4. 组装
+        out = []
+        for r in kp_rows:
+            m = mastery_map.get(r.kp_id, {})
+            out.append({
+                "knowledge_point_id": r.kp_id,
+                "knowledge_point_code": r.kp_code,
+                "knowledge_point_name": r.kp_name,
+                "subject": r.subject.value if r.subject else None,
+                "total_real_questions": r.total_real_questions,
+                "attempted": m.get("attempted", 0),
+                "correct": m.get("correct", 0),
+                "mastery_level": m.get("mastery_level", 0.0),
+                "latest_note": note_map.get(r.kp_id),
+            })
+        return out

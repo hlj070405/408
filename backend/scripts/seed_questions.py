@@ -685,6 +685,7 @@ async def seed():
                 question_type=QuestionType(q["question_type"]),
                 source=QuestionSource(q["source"]),
                 year=q.get("year"),
+                number=q.get("number"),
                 content=q["content"],
                 options=q.get("options"),
                 answer=q["answer"],

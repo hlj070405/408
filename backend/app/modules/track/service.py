@@ -6,6 +6,8 @@ from app.modules.track.dao import TrackDAO
 from app.modules.track.schemas import (
     MasteryResponse,
     DashboardResponse,
+    MasteryDetailRow,
+    MasteryDetailResponse,
     SubjectStats,
     SubjectStatsDB,
     TrendPoint,
@@ -51,3 +53,10 @@ class TrackService:
             total_correct=sum(s.correct_count for s in subjects),
             trend=[TrendPoint(**t) for t in trend_rows],
         )
+
+    async def get_mastery_detail(
+        self, user_id: int, subject: Optional[str] = None
+    ) -> MasteryDetailResponse:
+        rows = await self.dao.get_mastery_detail(user_id, subject)
+        items = [MasteryDetailRow(**r) for r in rows]
+        return MasteryDetailResponse(items=items, total=len(items))

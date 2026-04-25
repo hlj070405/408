@@ -52,6 +52,7 @@ class Question(Base):
     question_type: Mapped[QuestionType] = mapped_column(Enum(QuestionType), nullable=False, index=True)
     source: Mapped[QuestionSource] = mapped_column(Enum(QuestionSource), nullable=False, index=True)
     year: Mapped[int] = mapped_column(Integer, nullable=True, index=True)  # 真题年份
+    number: Mapped[str] = mapped_column(String(10), nullable=True, index=True)  # 试卷题号 e.g. "05"
 
     content: Mapped[str] = mapped_column(Text, nullable=False)              # 题干（支持 Markdown/LaTeX）
     options: Mapped[dict] = mapped_column(JSON, nullable=True)              # 选项 {"A": "...", "B": "..."}

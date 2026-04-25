@@ -92,6 +92,7 @@ export async function streamChat(
               callbacks.onCanvas?.(evt.markdown || "");
               break;
             case "card":
+              console.log("[sse] card event received:", evt.card);
               if (evt.card) s.addCardToLastAssistant(evt.card as AgentCard);
               break;
             case "conversation_id":

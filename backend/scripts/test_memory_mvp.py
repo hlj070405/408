@@ -1,4 +1,4 @@
-"""MVP smoke test：注册 → 登录 → 首页 → 聊天（触发 dispatch_memory）→ 检查档案/对话持久化。"""
+"""MVP smoke test：注册 → 登录 → 首页 → 聊天（自动触发记忆整理）→ 检查档案/对话持久化。"""
 import asyncio
 import time
 import httpx

@@ -22,6 +22,7 @@ class QuestionBrief(BaseModel):
     question_type: str
     source: str
     year: Optional[int]
+    number: Optional[str] = None
     content: str
     difficulty: float
     score: int
@@ -37,6 +38,7 @@ class QuestionDetail(QuestionBrief):
     created_at: datetime
     knowledge_point_name: Optional[str] = None
     knowledge_point_code: Optional[str] = None
+    images: list[str] = []  # 题目配图 URL 列表
 
 
 class SubmitAnswerRequest(BaseModel):

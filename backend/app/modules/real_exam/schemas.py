@@ -23,6 +23,7 @@ class QuestionFull(BaseModel):
     options: dict = {}
     has_image: bool = False
     image_desc: Optional[str] = None
+    images: list[str] = []  # 题目配图 URL 列表
     page_idx: Optional[int] = None
     score: Optional[int] = None
     correct_answer: Optional[str] = None

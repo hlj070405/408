@@ -49,6 +49,17 @@ export function MarkdownRenderer({ content, className = "" }: Props) {
               </div>
             );
           },
+          img({ src, alt, ...props }) {
+            return (
+              <img
+                src={src}
+                alt={alt || ""}
+                className="max-w-full rounded-lg border border-white/10 my-2"
+                loading="lazy"
+                {...props}
+              />
+            );
+          },
         }}
       >
         {content}

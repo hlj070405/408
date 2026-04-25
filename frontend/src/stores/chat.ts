@@ -7,6 +7,7 @@ export type AgentCard =
       is_real_exam: boolean;
       subject?: string | null;
       year?: number | null;
+      images?: string[];
     }
   | {
       type: "quiz";

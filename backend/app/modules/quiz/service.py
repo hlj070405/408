@@ -1,8 +1,11 @@
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.images import build_image_urls
+from app.core.task_queue import enqueue
+from app.modules.memory.worker import update_question_note
 from app.modules.quiz.dao import QuizDAO
-from app.modules.quiz.models import UserAnswer
+from app.modules.quiz.models import QuestionSource, UserAnswer
 from app.modules.quiz.schemas import (
     QuestionDetail,
     QuestionBrief,
@@ -47,7 +50,11 @@ class QuizService:
         q = await self.dao.get_question(question_id)
         if not q:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="题目不存在")
-        return QuestionDetail.model_validate(q)
+        detail = QuestionDetail.model_validate(q)
+        # 填充题目配图 URL
+        if q.year and q.number:
+            detail.images = build_image_urls(q.year, q.number)
+        return detail
 
     async def submit_answer(self, user_id: int, req: SubmitAnswerRequest) -> SubmitAnswerResponse:
         q = await self.dao.get_question(req.question_id)
@@ -68,6 +75,12 @@ class QuizService:
         # 更新知识点掌握度
         if q.knowledge_point_id:
             await self.track_dao.upsert_mastery(user_id, q.knowledge_point_id, is_correct)
+
+        # 真题答题后自动触发掌握摘要更新（后台异步）
+        if q.source == QuestionSource.REAL_EXAM:
+            async def _note_job(uid: int = user_id, qid: int = req.question_id) -> None:
+                await update_question_note(uid, qid)
+            await enqueue(user_id, _note_job)
 
         # 注：积分改由 AI 在对话里通过"给你N积分~"自主给，这里不自动入账
 

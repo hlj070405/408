@@ -61,3 +61,21 @@ class DashboardResponse(BaseModel):
     total_questions: int = 0
     total_correct: int = 0
     trend: list[TrendPoint] = []
+
+
+class MasteryDetailRow(BaseModel):
+    """按知识点维度的真题掌握统计"""
+    knowledge_point_id: int
+    knowledge_point_code: str
+    knowledge_point_name: str
+    subject: Optional[str] = None
+    total_real_questions: int
+    attempted: int
+    correct: int
+    mastery_level: float
+    latest_note: Optional[str] = None
+
+
+class MasteryDetailResponse(BaseModel):
+    items: list[MasteryDetailRow]
+    total: int

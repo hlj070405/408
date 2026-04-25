@@ -90,6 +90,7 @@ export interface QuestionDetail {
   answer: string | null;
   explanation: string | null;
   score: number | null;
+  images: string[];
 }
 
 export async function fetchQuestionDetail(id: number) {

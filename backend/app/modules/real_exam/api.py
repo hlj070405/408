@@ -4,6 +4,7 @@ MVP 阶段用于尽快把 17 年真题展示出来，答案 sidecar 未录入时
 """
 from fastapi import APIRouter, HTTPException, Query
 
+from app.core.images import build_image_urls
 from app.modules.real_exam import loader
 from app.modules.real_exam.schemas import (
     QuestionFull,
@@ -70,6 +71,7 @@ async def get_question(year: int, number: str):
         options=q.get("options") or {},
         has_image=bool(q.get("has_image")),
         image_desc=q.get("image_desc"),
+        images=build_image_urls(year, number),
         page_idx=q.get("page_idx"),
         score=q.get("score"),
         correct_answer=q.get("correct_answer"),

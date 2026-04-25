@@ -71,6 +71,19 @@ function QuestionBody({ detail }: { detail: QuestionDetail }) {
   return (
     <div className="space-y-2 text-sm text-white/85">
       <MarkdownRenderer content={detail.content} />
+      {detail.images && detail.images.length > 0 && (
+        <div className="space-y-2">
+          {detail.images.map((url, i) => (
+            <img
+              key={i}
+              src={url}
+              alt={`题目配图 ${i + 1}`}
+              className="max-w-full rounded-lg border border-white/10"
+              loading="lazy"
+            />
+          ))}
+        </div>
+      )}
       {detail.options && (
         <div className="space-y-1 pl-2">
           {Object.entries(detail.options).map(([k, v]) => (

@@ -2,14 +2,12 @@
 
 设计：
 - 教学人格恒定不变（SYSTEM_PROMPT + 用户档案注入）
-- 3 个工具：fetch_record / search_similar_questions / dispatch_memory
-- 自定义 tools_node：dispatch_memory 特殊处理（deepcopy state.messages 丢后台队列），
-  其它工具走标准实现
-- 主 Agent 完全感知不到记忆模式的存在
+- 记忆整理改为每轮对话结束后自动触发（service.py 里 enqueue），主 Agent 无需手动调用
+- 6 个工具：fetch_record / search_similar_questions / show_question_card / show_quiz_card / show_compare_card / update_canvas
+- 自定义 tools_node：卡片类工具需要访问 graph state
 """
 from __future__ import annotations
 
-import copy
 import json
 import logging
 from typing import Annotated, Any, Optional, TypedDict
@@ -29,11 +27,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.http import make_no_proxy_async_client, make_no_proxy_sync_client
-from app.core.task_queue import enqueue
+from app.core.images import build_image_markdown, build_image_urls
 from app.modules.agent.tools import build_main_tool_schemas
 from app.modules.memory.service import MemoryService
-from app.modules.memory.worker import _fetch_record_impl, run_memory_mode
-from app.modules.quiz.models import Question, QuestionSource, QuestionType, Subject
+from app.modules.memory.worker import _fetch_record_impl
+from app.modules.quiz.models import KnowledgePoint, Question, QuestionSource, QuestionType, Subject, UserAnswer
+from app.modules.track.models import UserKnowledgeMastery, UserQuestionNote
 from app.modules.rag.models import DOC_TYPE_REAL_EXAM
 from app.modules.rag.schemas import RAGQueryRequest
 from app.modules.rag.service import RAGService
@@ -52,7 +51,7 @@ SYSTEM_PROMPT_BASE = """你是星星作废(Star Void)平台的 AI 助教,(星星
 
 **长期记忆**
 - 下方「# 用户档案」是对该用户的长期理解(只读)。
-- `dispatch_memory`:当本轮对话出现值得长期记住的内容(进展、新薄弱点、目标/偏好变化等)时调用,后台异步整理,不必在对话里提"更新档案"。用户主动说"帮我记一下"时调一次。
+- 记忆整理已改为每轮对话结束后自动触发，你无需手动调用。
 
 **白板(右侧面板)**
 - `update_canvas(markdown)`:更新右侧白板,每次调用替换全部内容。
@@ -60,7 +59,7 @@ SYSTEM_PROMPT_BASE = """你是星星作废(Star Void)平台的 AI 助教,(星星
 - 对话里保持自然节奏,长内容沉淀到白板;没有值得留存的结构化内容就不用调。
 
 **卡片(富交互,同一轮可多张)**
-- `show_question_card(question_id)`:展示 DB 里的真题/已有题,用户可直接作答并自动入错题本。
+- `show_question_card(question_id)`:展示 DB 里的真题/已有题,用户可直接作答并自动入错题本。调用后你会先拿到完整题干、选项、答案、解析,再决定怎么讲。
 - `show_quiz_card(stem, options, answer, explain, subject?)`:你现编一道题(系统自动落库为 mock)。
 - `show_compare_card(title, columns, rows)`:对比表格,纯展示。
 - 已通过卡片展示题目时,不要在文字回答里再重复题干。
@@ -92,7 +91,10 @@ def _make_llm():
     # 提取到 additional_kwargs["reasoning_content"]，无需任何 patch。
     # api_base 指向 DashScope 兼容端点即可复用。
     return ChatDeepSeek(
-        model=settings.DASHSCOPE_CHAT_MODEL,
+        # 临时降级：deepseek-v4-pro 上游限流 (503 ServiceUnavailable)，先用 flash 顶住。
+        # 后续 pro 恢复且需要更高质量推理时，改回 settings.DASHSCOPE_CHAT_MODEL，
+        # 或上 LLMRouter 做自动降级 + Soft Continue 接力。
+        model=settings.DASHSCOPE_MEMORY_MODEL,
         api_key=settings.DASHSCOPE_API_KEY,
         api_base=settings.DASHSCOPE_BASE_URL,
         temperature=0.5,
@@ -111,7 +113,12 @@ def _make_llm():
 # ---------- 工具真实实现 ----------
 
 async def _search_similar_questions_impl(
-    db: AsyncSession, query: str, subject: Optional[str], top_k: int
+    db: AsyncSession,
+    query: str,
+    subject: Optional[str],
+    top_k: int,
+    user_id: Optional[int] = None,
+    exclude_attempted: bool = False,
 ) -> list[dict]:
     rag = RAGService(db)
     req = RAGQueryRequest(
@@ -120,10 +127,10 @@ async def _search_similar_questions_impl(
         doc_type=DOC_TYPE_REAL_EXAM,
         owner_user_id=None,
         include_public=True,
-        top_k=top_k,
+        top_k=top_k * 2 if exclude_attempted else top_k,  # 多拉一些再过滤
     )
     resp = await rag.query(req)
-    return [
+    results = [
         {
             "year": (r.chunk_metadata or {}).get("year"),
             "number": (r.chunk_metadata or {}).get("number"),
@@ -135,6 +142,25 @@ async def _search_similar_questions_impl(
         }
         for r in resp.results
     ]
+
+    # 排除已做过的题
+    if exclude_attempted and user_id is not None:
+        attempted_qids: set[int] = set()
+        if results:
+            qids = [r["question_id"] for r in results if r.get("question_id")]
+            if qids:
+                rows = (await db.execute(
+                    select(UserAnswer.question_id)
+                    .where(UserAnswer.user_id == user_id, UserAnswer.question_id.in_(qids))
+                    .distinct()
+                )).scalars().all()
+                attempted_qids = set(rows)
+        results = [r for r in results if r.get("question_id") not in attempted_qids]
+        results = results[:top_k]
+
+    qids = [r["question_id"] for r in results]
+    logger.info("[search_similar_questions] query=%r top_k=%d exclude_attempted=%s returned=%d question_ids=%s", query, top_k, exclude_attempted, len(results), qids)
+    return results
 
 
 # ---------- 自定义 tools_node ----------
@@ -170,6 +196,9 @@ def _build_tools_node(db: AsyncSession, user_id: Optional[int]):
         out: dict = {"messages": new_msgs, "cards": new_cards}
         if canvas_md is not None:
             out["canvas"] = canvas_md
+        logger.info("[tools_node] returning cards=%d canvas=%s tool_names=%s",
+                     len(new_cards), bool(canvas_md),
+                     [tc["name"] for tc in last.tool_calls])
         return out
 
     return tools_node
@@ -194,34 +223,63 @@ async def _dispatch_tool(
             args.get("query", ""),
             args.get("subject"),
             int(args.get("top_k", 5)),
+            user_id=user_id,
+            exclude_attempted=bool(args.get("exclude_attempted", False)),
         ), None
-
-    if name == "dispatch_memory":
-        if user_id is None:
-            return "匿名用户，已忽略（不写记忆）", None
-        snapshot = copy.deepcopy(state["messages"])
-
-        async def _job(uid: int = user_id, snap: list[BaseMessage] = snapshot) -> None:
-            await run_memory_mode(uid, snap)
-
-        await enqueue(user_id, _job)
-        return "已派发记忆整理任务（后台进行中，你无需等待）", None
 
     if name == "show_question_card":
         qid = int(args.get("question_id", 0))
+        logger.info("[show_question_card] called with question_id=%s (raw args=%s)", qid, args)
         q = (
             await db.execute(select(Question).where(Question.id == qid))
         ).scalar_one_or_none()
         if not q:
+            logger.warning("[show_question_card] NOT FOUND: question_id=%s", qid)
             return {"error": f"题目不存在 id={qid}"}, None
+        logger.info("[show_question_card] found question_id=%s year=%s subject=%s, generating card", qid, q.year, q.subject)
+        # 题目配图
+        image_urls = build_image_urls(q.year, q.number) if (q.year and q.number) else []
+        image_md = build_image_markdown(q.year, q.number) if (q.year and q.number) else ""
         card = {
             "type": "question",
             "question_id": q.id,
             "is_real_exam": q.source == QuestionSource.REAL_EXAM,
             "subject": q.subject.value if q.subject else None,
             "year": q.year,
+            "images": image_urls,
         }
-        return f"已展示题目卡片 #{q.id}", card
+        # 拉取用户对该题的最新掌握摘要
+        mastery_note = None
+        if user_id is not None:
+            note_row = (
+                await db.execute(
+                    select(UserQuestionNote)
+                    .where(
+                        UserQuestionNote.user_id == user_id,
+                        UserQuestionNote.question_id == qid,
+                    )
+                    .order_by(UserQuestionNote.created_at.desc())
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+            mastery_note = note_row.note if note_row else None
+
+        tool_result = {
+            "shown": True,
+            "question_id": q.id,
+            "year": q.year,
+            "subject": q.subject.value if q.subject else None,
+            "content": q.content,
+            "options": q.options or {},
+            "answer": q.answer,
+            "explanation": q.explanation or "",
+        }
+        if mastery_note:
+            tool_result["mastery_note"] = mastery_note
+        if image_urls:
+            tool_result["images"] = image_urls
+            tool_result["image_markdown"] = image_md
+        return tool_result, card
 
     if name == "show_quiz_card":
         # lazy-create 为 MOCK 题，后续用户作答自动走 /quiz/answers 记录
@@ -315,9 +373,51 @@ async def _load_context_node(state: AgentState, db: AsyncSession) -> dict | None
     if user_id is not None:
         try:
             profile = await MemoryService(db).get_profile(user_id)
-            parts.append("# 用户档案（长期记忆，只读；通过 dispatch_memory 触发异步更新）\n" + profile)
+            parts.append("# 用户档案（长期记忆，只读；每轮对话结束后自动更新）\n" + profile)
         except Exception:  # noqa: BLE001
             logger.exception("加载用户档案失败 user_id=%s", user_id)
+
+        # 知识点掌握度 digest（极压缩 1-2 行）
+        try:
+            mastery_rows = (await db.execute(
+                select(UserKnowledgeMastery)
+                .where(UserKnowledgeMastery.user_id == user_id)
+            )).scalars().all()
+            if mastery_rows:
+                # 加载知识点名称
+                kp_ids = [m.knowledge_point_id for m in mastery_rows]
+                kp_rows = (await db.execute(
+                    select(Question.knowledge_point_id, Question.subject)
+                    .where(Question.knowledge_point_id.in_(kp_ids))
+                    .distinct()
+                )).all()
+                kp_subject_map = {r[0]: r[1].value if r[1] else "?" for r in kp_rows}
+
+                kp_name_rows = (await db.execute(
+                    select(KnowledgePoint.id, KnowledgePoint.name)
+                    .where(KnowledgePoint.id.in_(kp_ids))
+                )).all()
+                kp_name_map = {r[0]: r[1] for r in kp_name_rows}
+
+                tags = []
+                for m in mastery_rows:
+                    name = kp_name_map.get(m.knowledge_point_id, f"kp{m.knowledge_point_id}")
+                    subj = kp_subject_map.get(m.knowledge_point_id, "?").upper()
+                    rate = int(m.mastery_level * 100)
+                    if m.mastery_level >= 0.8:
+                        tags.append(f"{subj}-{name}✓({rate}%)")
+                    elif m.mastery_level >= 0.5:
+                        tags.append(f"{subj}-{name}⚠({rate}%)")
+                    else:
+                        tags.append(f"{subj}-{name}✗({rate}%)")
+                # 只保留非✓的 + 少数✓做参照，最多 15 个
+                weak = [t for t in tags if "✓" not in t]
+                ok = [t for t in tags if "✓" in t]
+                digest_tags = weak + ok[:3]
+                if digest_tags:
+                    parts.append("# 掌握度概览\n" + " ".join(digest_tags[:15]))
+        except Exception:  # noqa: BLE001
+            logger.exception("加载掌握度概览失败 user_id=%s", user_id)
 
     # 当前题目（刷题答疑场景）
     qid = state.get("question_id")
@@ -337,6 +437,11 @@ async def _load_context_node(state: AgentState, db: AsyncSession) -> dict | None
                 q_ctx += f"- 官方答案（权威）: {row.answer}\n"
             if row.explanation:
                 q_ctx += f"- 官方解析（权威）: {row.explanation}\n"
+            # 题目配图：将图片 URL 以 markdown 格式注入，AI 可直接在回复中引用
+            if row.year and row.number:
+                img_md = build_image_markdown(row.year, row.number)
+                if img_md:
+                    q_ctx += f"- 题目配图（直接在回复中引用这些图片即可）:\n{img_md}\n"
             parts.append(q_ctx)
 
     if len(parts) == 1:

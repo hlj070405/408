@@ -19,6 +19,7 @@ from app.modules.real_exam.api import router as real_exam_router
 from app.modules.home.api import router as home_router
 from app.modules.points.api import router as points_router
 from app.modules.conversation.api import router as conversation_router
+from app.modules.quiz.image_api import router as image_router
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
@@ -85,6 +86,7 @@ app.include_router(exam_router, prefix="/api/v1")
 app.include_router(home_router, prefix="/api/v1")
 app.include_router(points_router, prefix="/api/v1")
 app.include_router(conversation_router, prefix="/api/v1")
+app.include_router(image_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["系统"])

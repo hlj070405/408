@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import re
@@ -27,7 +28,9 @@ from app.modules.agent.schemas import (
 )
 from app.modules.conversation.dao import ConversationDAO
 from app.modules.conversation.models import Conversation
+from app.modules.memory.worker import run_memory_mode
 from app.modules.points.service import PointsService
+from app.core.task_queue import enqueue
 
 logger = logging.getLogger(__name__)
 
@@ -104,6 +107,13 @@ class AgentService:
         # 持久化新增消息
         if conversation_id is not None:
             await self._persist_new_messages(conversation_id, old_len, messages)
+
+        # 自动触发记忆整理（后台异步，不阻塞）
+        if self.user_id is not None:
+            snapshot = copy.deepcopy(messages)
+            async def _mem_job(uid: int = self.user_id, snap: list[BaseMessage] = snapshot) -> None:
+                await run_memory_mode(uid, snap)
+            await enqueue(self.user_id, _mem_job)
 
         # 抽取 tool_calls：只看本轮新增的消息，避免把历史工具调用重复返给前端
         tool_calls = _extract_tool_calls(messages[old_len:])
@@ -213,18 +223,30 @@ class AgentService:
             elif kind == "on_chain_end":
                 data = event.get("data") or {}
                 out = data.get("output")
+                node_name = name or event.get("name", "?")
+                # 全量日志：记录每个 chain_end 的节点名和 output 结构
+                if isinstance(out, dict):
+                    logger.info("[stream.on_chain_end] node=%s keys=%s has_cards=%s cards_len=%s",
+                                 node_name, list(out.keys()), "cards" in out,
+                                 len(out.get("cards", [])) if isinstance(out.get("cards"), list) else None)
+                else:
+                    logger.info("[stream.on_chain_end] node=%s output_type=%s", node_name, type(out).__name__)
                 if isinstance(out, dict):
                     if isinstance(out.get("messages"), list):
                         final_messages = out["messages"]
                     # 每次节点结束都扫描 cards，增量 emit
                     cards = out.get("cards")
+                    if cards is not None:
+                        logger.debug("[stream.on_chain_end] node=%s cards=%s", node_name, cards)
                     if isinstance(cards, list):
                         for card in cards:
                             cid = id(card)
                             if cid in sent_cards_ids:
+                                logger.debug("[stream.card] SKIP duplicate id=%s type=%s qid=%s", cid, card.get("type"), card.get("question_id"))
                                 continue
                             sent_cards_ids.add(cid)
                             final_cards.append(card)
+                            logger.info("[stream.card] EMIT type=%s question_id=%s node=%s", card.get("type"), card.get("question_id"), node_name)
                             yield _sse("card", {"card": card})
                     # canvas 更新
                     canvas_val = out.get("canvas")
@@ -232,12 +254,94 @@ class AgentService:
                         last_canvas = canvas_val
                         yield _sse("canvas", {"markdown": canvas_val})
 
+        # ---------- 安全网：补发遗漏的 card ----------
+        # on_chain_end 事件可能因 LangGraph 内部事件顺序问题遗漏 tools 节点的 card，
+        # 这里从 final_messages 里的 tool_calls 重建，确保不丢。
+        if final_messages:
+            sent_qids = {c.get("question_id") for c in final_cards if c.get("type") == "question"}
+            for m in final_messages:
+                if isinstance(m, AIMessage) and m.tool_calls:
+                    for tc in m.tool_calls:
+                        if tc["name"] == "show_question_card":
+                            qid = (tc.get("args") or {}).get("question_id")
+                            if qid is not None and qid not in sent_qids:
+                                logger.warning("[stream.safetynet] card MISSED during stream,补发 question_id=%s", qid)
+                                # 从 final_messages 找 ToolMessage 里的详情
+                                for tm in final_messages:
+                                    if isinstance(tm, ToolMessage) and tm.name == "show_question_card":
+                                        try:
+                                            detail = json.loads(tm.content) if isinstance(tm.content, str) else tm.content
+                                            if detail.get("question_id") == qid and detail.get("shown"):
+                                                card = {
+                                                    "type": "question",
+                                                    "question_id": qid,
+                                                    "is_real_exam": detail.get("is_real_exam", True),
+                                                    "subject": detail.get("subject"),
+                                                    "year": detail.get("year"),
+                                                }
+                                                final_cards.append(card)
+                                                sent_qids.add(qid)
+                                                yield _sse("card", {"card": card})
+                                                break
+                                        except (json.JSONDecodeError, AttributeError):
+                                            pass
+            # quiz / compare 同理
+            sent_quiz_stems = {c.get("stem") for c in final_cards if c.get("type") == "quiz"}
+            for m in final_messages:
+                if isinstance(m, AIMessage) and m.tool_calls:
+                    for tc in m.tool_calls:
+                        if tc["name"] == "show_quiz_card":
+                            stem = (tc.get("args") or {}).get("stem", "")
+                            if stem and stem not in sent_quiz_stems:
+                                logger.warning("[stream.safetynet] quiz card MISSED, 补发 stem=%s", stem[:30])
+                                for tm in final_messages:
+                                    if isinstance(tm, ToolMessage) and tm.name == "show_quiz_card":
+                                        try:
+                                            detail = json.loads(tm.content) if isinstance(tm.content, str) else tm.content
+                                            if "mock" in str(detail) or "练习" in str(detail):
+                                                args = tc.get("args") or {}
+                                                opts_list = args.get("options") or []
+                                                opts_dict: dict[str, str] = {}
+                                                for i, opt in enumerate(opts_list[:4]):
+                                                    letter = chr(ord("A") + i)
+                                                    text = str(opt)
+                                                    for prefix in (f"{letter}.", f"{letter}．", f"{letter}、", f"{letter}:"):
+                                                        if text.startswith(prefix):
+                                                            text = text[len(prefix):].strip()
+                                                            break
+                                                    opts_dict[letter] = text
+                                                card = {
+                                                    "type": "quiz",
+                                                    "question_id": 0,
+                                                    "is_real_exam": False,
+                                                    "stem": stem,
+                                                    "options": opts_dict,
+                                                    "answer": str(args.get("answer", "A")).upper(),
+                                                    "explain": args.get("explain", ""),
+                                                    "subject": args.get("subject"),
+                                                }
+                                                final_cards.append(card)
+                                                sent_quiz_stems.add(stem)
+                                                yield _sse("card", {"card": card})
+                                                break
+                                        except (json.JSONDecodeError, AttributeError):
+                                            pass
+
+        logger.info("[stream] total cards emitted=%d (safetynet may have补发)", len(final_cards))
+
         # 持久化新增消息
         if conversation_id is not None and final_messages:
             try:
                 await self._persist_new_messages(conversation_id, old_len, final_messages)
             except Exception as e:  # noqa: BLE001
                 yield _sse("warn", {"msg": f"persist failed: {e}"})
+
+        # 自动触发记忆整理（后台异步，不阻塞）
+        if self.user_id is not None and final_messages:
+            snapshot = copy.deepcopy(final_messages)
+            async def _mem_job(uid: int = self.user_id, snap: list[BaseMessage] = snapshot) -> None:
+                await run_memory_mode(uid, snap)
+            await enqueue(self.user_id, _mem_job)
 
         # 抽积分
         reply = _final_reply(final_messages) if final_messages else ""

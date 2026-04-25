@@ -22,11 +22,8 @@ class FetchRecordArgs(BaseModel):
 class SimilarQuestionsArgs(BaseModel):
     query: str = Field(..., description="用于语义检索的自然语言查询")
     subject: Optional[str] = Field(None, description="可选科目过滤: ds/co/os/cn")
+    exclude_attempted: bool = Field(False, description="为 true 时排除用户已做过的题")
     top_k: int = Field(5, ge=1, le=20)
-
-
-class DispatchMemoryArgs(BaseModel):
-    """无参数：分身会拿到整段对话的完整副本，无需你总结。"""
 
 
 class ShowQuestionCardArgs(BaseModel):
@@ -80,26 +77,17 @@ def build_main_tool_schemas() -> list[StructuredTool]:
             description=(
                 "在 2009-2025 408 真题库做语义检索。用户问'同类型题''历年考法'，"
                 "或你想出一道同类练习检验用户时调用。"
+                "设 exclude_attempted=true 可排除用户已做过的题，用于找'没做过的'题目。"
             ),
             args_schema=SimilarQuestionsArgs,
-        ),
-        StructuredTool.from_function(
-            coroutine=_noop,
-            name="dispatch_memory",
-            description=(
-                "触发后台记忆整理。当你判断本轮对话里出现了值得长期记住的内容——"
-                "用户的新进展、暴露的薄弱点、偏好/情绪/目标变化、或值得作为下次开场白"
-                "的片段——就调用此工具。后台分身会拿到整段对话副本异步处理，"
-                "你无需等待也无需关心结果，继续和用户对话即可。"
-                "同一轮可多次调用；实在没什么值得记的时候别调。"
-            ),
-            args_schema=DispatchMemoryArgs,
         ),
         StructuredTool.from_function(
             coroutine=_noop,
             name="show_question_card",
             description=(
                 "让前端渲染一道 DB 里的真题/已有题目为可交互卡片。"
+                "调用后会先把这道题的完整题干、选项、答案、解析返回给你，"
+                "你可先理解题目再决定如何讲解。"
                 "用户可直接在卡片上作答并提交，正规进入答题/错题/掌握度记录链路。"
                 "配合 search_similar_questions 获得 question_id 后使用。"
             ),
