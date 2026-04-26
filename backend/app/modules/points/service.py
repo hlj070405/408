@@ -25,7 +25,7 @@ class PointsService:
         acc = await self._get_or_create(user_id)
         acc.balance = max(0, acc.balance + delta)
         self.db.add(PointsLedger(user_id=user_id, delta=delta, reason=reason))
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(acc)
         return acc.balance
 

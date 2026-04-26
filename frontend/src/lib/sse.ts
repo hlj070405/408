@@ -108,7 +108,11 @@ export async function streamChat(
       }
     }
   } catch (err) {
-    callbacks.onError?.(err instanceof Error ? err : new Error(String(err)));
+    const error = err instanceof Error ? err : new Error(String(err));
+    useChatStore.getState().updateLastAssistant({
+      content: `请求失败：${error.message}`,
+    });
+    callbacks.onError?.(error);
   } finally {
     const s = useChatStore.getState();
     s.updateLastAssistant({ isStreaming: false });

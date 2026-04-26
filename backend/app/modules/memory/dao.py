@@ -17,13 +17,13 @@ class MemoryDAO:
         if row is None:
             row = UserProfile(user_id=user_id, content=INITIAL_PROFILE)
             self.db.add(row)
-            await self.db.commit()
+            await self.db.flush()
             await self.db.refresh(row)
         return row
 
     async def update_content(self, user_id: int, content: str) -> UserProfile:
         row = await self.get_or_create(user_id)
         row.content = content
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(row)
         return row

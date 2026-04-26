@@ -12,7 +12,7 @@ class NotebookDAO:
 
     async def create_notebook(self, notebook: UserNotebook) -> UserNotebook:
         self.db.add(notebook)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(notebook)
         return notebook
 
@@ -32,10 +32,10 @@ class NotebookDAO:
         return (await self.db.execute(stmt)).scalar_one_or_none()
 
     async def update(self, notebook: UserNotebook) -> UserNotebook:
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(notebook)
         return notebook
 
     async def delete(self, notebook: UserNotebook) -> None:
         await self.db.delete(notebook)
-        await self.db.commit()
+        await self.db.flush()

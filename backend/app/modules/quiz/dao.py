@@ -67,7 +67,7 @@ class QuizDAO:
 
     async def create_user_answer(self, answer: UserAnswer) -> UserAnswer:
         self.db.add(answer)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(answer)
         return answer
 

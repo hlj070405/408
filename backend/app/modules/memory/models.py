@@ -11,6 +11,9 @@ from sqlalchemy import DateTime, ForeignKey, Integer, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
+# 强制注册 User 元数据，避免后台 worker 在独立 session 中 flush 时
+# 报 NoReferencedTableError: could not find table 'users'
+from app.modules.auth.models import User  # noqa: F401
 
 
 INITIAL_PROFILE = (

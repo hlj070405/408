@@ -14,7 +14,7 @@ class ExamDAO:
 
     async def create_exam(self, exam: Exam) -> Exam:
         self.db.add(exam)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(exam)
         return exam
 
@@ -28,7 +28,7 @@ class ExamDAO:
             exam.total_score = total_score
             exam.is_completed = True
             exam.submitted_at = datetime.now()
-            await self.db.commit()
+            await self.db.flush()
             await self.db.refresh(exam)
         return exam
 

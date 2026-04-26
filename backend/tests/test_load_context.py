@@ -27,6 +27,7 @@ def _fake_question():
     return SimpleNamespace(
         id=42,
         year=2023,
+        number=5,
         subject=subject_enum,
         content="下列顺序存储有序表的 O(1) 操作是？",
         options={"A": "查找", "D": "访问首元素"},
@@ -58,9 +59,9 @@ async def test_injects_system_message_with_official_answer():
     assert "messages" in result
     injected = result["messages"][0]
     assert isinstance(injected, SystemMessage)
-    assert "[题目上下文]" in injected.content
-    assert "question_id = 42" in injected.content
-    assert "官方答案（权威）：D" in injected.content
+    assert "[上下文注入]" in injected.content
+    assert "question_id=42" in injected.content
+    assert "官方答案（权威）: D" in injected.content
     assert "官方解析" in injected.content
     assert "顺序存储随机访问" in injected.content
 
@@ -69,7 +70,7 @@ async def test_no_reinjection_when_context_already_present():
     db = _mock_db_returning(_fake_question())
     state = {
         "messages": [
-            SystemMessage(content="[题目上下文] 之前某轮已注入"),
+            SystemMessage(content="[上下文注入] 之前某轮已注入"),
             HumanMessage(content="继续问"),
         ],
         "question_id": 42,

@@ -1,8 +1,57 @@
-import { useState, useCallback } from "react";
-import { ChevronDown, ChevronRight, FileText, CheckCircle2, Eye } from "lucide-react";
-import type { AgentCard } from "../stores/chat";
-import { fetchQuestionDetail, type QuestionDetail } from "../lib/api";
+import { useState, useCallback, useRef } from "react";
+import { ChevronDown, ChevronRight, FileText, CheckCircle2, Eye, Loader2, PartyPopper, XCircle } from "lucide-react";
+import confetti from "canvas-confetti";
+import { useChatStore, genMsgId, type AgentCard } from "../stores/chat";
+import { fetchQuestionDetail, submitAnswer, type QuestionDetail, type SubmitAnswerResponse } from "../lib/api";
+import { useAuthStore } from "../stores/auth";
 import { MarkdownRenderer } from "./MarkdownRenderer";
+import { streamChat } from "../lib/sse";
+
+function notifyAIAnswerResult(questionId: number, userAnswer: string, isCorrect: boolean, correctAnswer: string) {
+  const store = useChatStore.getState();
+  if (store.isStreaming) return;
+
+  const resultText = isCorrect
+    ? `我回答了题目#${questionId}，选了${userAnswer}，回答正确！`
+    : `我回答了题目#${questionId}，选了${userAnswer}，回答错误，正确答案是${correctAnswer}。`;
+
+  const userMsg = { id: genMsgId(), role: "user" as const, content: resultText };
+  store.addMessage(userMsg);
+
+  const latestStore = useChatStore.getState();
+  const apiMessages = [
+    ...latestStore.messages
+      .filter((m) => m.role === "user" || m.role === "assistant")
+      .map((m) => ({ role: m.role, content: m.content })),
+  ];
+
+  streamChat(apiMessages, latestStore.conversationId);
+}
+
+function fireConfetti() {
+  confetti({
+    particleCount: 80,
+    spread: 70,
+    origin: { y: 0.6 },
+    colors: ["#4ade80", "#22c55e", "#86efac", "#fbbf24", "#facc15"],
+  });
+  setTimeout(() => {
+    confetti({
+      particleCount: 40,
+      angle: 60,
+      spread: 55,
+      origin: { x: 0, y: 0.6 },
+      colors: ["#4ade80", "#22c55e", "#86efac"],
+    });
+    confetti({
+      particleCount: 40,
+      angle: 120,
+      spread: 55,
+      origin: { x: 1, y: 0.6 },
+      colors: ["#4ade80", "#22c55e", "#86efac"],
+    });
+  }, 200);
+}
 
 interface Props {
   card: AgentCard;
@@ -67,7 +116,40 @@ function QuestionCard({ card }: { card: Extract<AgentCard, { type: "question" }>
 }
 
 function QuestionBody({ detail }: { detail: QuestionDetail }) {
+  const isLoggedIn = useAuthStore((s) => s.token !== null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitResult, setSubmitResult] = useState<SubmitAnswerResponse | null>(null);
   const [revealed, setRevealed] = useState(false);
+  const confettiFired = useRef(false);
+  const correct = (detail.answer || "").toUpperCase();
+
+  const aiNotified = useRef(false);
+
+  const handleSubmit = useCallback(async () => {
+    if (!picked || submitted || submitting) return;
+    setSubmitting(true);
+    try {
+      const res = await submitAnswer(detail.id, picked);
+      setSubmitResult(res);
+      setSubmitted(true);
+      if (res.is_correct && !confettiFired.current) {
+        confettiFired.current = true;
+        fireConfetti();
+      }
+      if (!aiNotified.current) {
+        aiNotified.current = true;
+        notifyAIAnswerResult(detail.id, picked, res.is_correct, res.correct_answer);
+      }
+    } catch {
+      // 未登录或其他错误，仍允许查看答案
+      setSubmitted(true);
+    } finally {
+      setSubmitting(false);
+    }
+  }, [picked, submitted, submitting, detail.id]);
+
   return (
     <div className="space-y-2 text-sm text-white/85">
       <MarkdownRenderer content={detail.content} />
@@ -85,21 +167,76 @@ function QuestionBody({ detail }: { detail: QuestionDetail }) {
         </div>
       )}
       {detail.options && (
-        <div className="space-y-1 pl-2">
-          {Object.entries(detail.options).map(([k, v]) => (
-            <div key={k}>
-              <span className="text-white/50 mr-2">{k}.</span>
-              <span>{v}</span>
-            </div>
-          ))}
+        <div className="space-y-1">
+          {Object.entries(detail.options).map(([k, v]) => {
+            const isPicked = picked === k;
+            const isCorrect = submitted && k === correct;
+            const isWrong = submitted && isPicked && k !== correct;
+            return (
+              <button
+                key={k}
+                onClick={() => !submitted && setPicked(k)}
+                disabled={submitted}
+                className={`w-full text-left text-sm px-3 py-1.5 rounded-lg border transition ${
+                  isCorrect
+                    ? "bg-green-500/15 border-green-400/40 text-green-200"
+                    : isWrong
+                      ? "bg-red-500/15 border-red-400/40 text-red-200"
+                      : isPicked
+                        ? "bg-white/10 border-white/30"
+                        : "bg-white/3 border-white/10 hover:bg-white/6"
+                }`}
+              >
+                <span className="text-white/50 mr-2">{k}.</span>
+                {v}
+              </button>
+            );
+          })}
         </div>
       )}
-      <button
-        onClick={() => setRevealed((v) => !v)}
-        className="mt-2 inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs bg-white/8 hover:bg-white/12 border border-white/10"
-      >
-        <Eye size={12} /> {revealed ? "隐藏答案" : "查看答案/解析"}
-      </button>
+      <div className="flex items-center gap-2 mt-2">
+        {detail.options && (
+          <button
+            onClick={handleSubmit}
+            disabled={!picked || submitted || submitting}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs bg-white/8 hover:bg-white/12 border border-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {submitting ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />}
+            {submitted ? "已提交" : "提交作答"}
+          </button>
+        )}
+        {!isLoggedIn && !submitted && (
+          <span className="text-[10px] text-white/30">登录后作答可记录到错题本</span>
+        )}
+        <button
+          onClick={() => setRevealed((v) => !v)}
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs bg-white/8 hover:bg-white/12 border border-white/10"
+        >
+          <Eye size={12} /> {revealed ? "隐藏答案" : "查看答案/解析"}
+        </button>
+      </div>
+      {submitted && submitResult && (
+        <div
+          className={`text-xs flex items-center gap-1.5 animate-fade-in ${
+            submitResult.is_correct ? "text-green-400" : "text-red-400"
+          }`}
+        >
+          {submitResult.is_correct ? (
+            <>
+              <PartyPopper size={14} className="shrink-0" />
+              <span className="font-medium">太棒了，回答正确！</span>
+            </>
+          ) : (
+            <>
+              <XCircle size={14} className="shrink-0" />
+              <span>
+                回答错误，正确答案：
+                <span className="text-green-400 font-medium">{submitResult.correct_answer}</span>
+              </span>
+            </>
+          )}
+        </div>
+      )}
       {revealed && (
         <div className="mt-1 space-y-1">
           {detail.answer && (
@@ -123,9 +260,37 @@ function QuestionBody({ detail }: { detail: QuestionDetail }) {
 // ---------- 现编练习卡（数据齐全，无需再拉）----------
 
 function QuizCard({ card }: { card: Extract<AgentCard, { type: "quiz" }> }) {
+  const isLoggedIn = useAuthStore((s) => s.token !== null);
   const [picked, setPicked] = useState<string | null>(null);
-  const [revealed, setRevealed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [submitResult, setSubmitResult] = useState<SubmitAnswerResponse | null>(null);
+  const confettiFired = useRef(false);
   const correct = card.answer.toUpperCase();
+
+  const aiNotified = useRef(false);
+
+  const handleSubmit = useCallback(async () => {
+    if (!picked || submitted || submitting) return;
+    setSubmitting(true);
+    try {
+      const res = await submitAnswer(card.question_id, picked);
+      setSubmitResult(res);
+      if (res.is_correct && !confettiFired.current) {
+        confettiFired.current = true;
+        fireConfetti();
+      }
+      if (!aiNotified.current) {
+        aiNotified.current = true;
+        notifyAIAnswerResult(card.question_id, picked, res.is_correct, res.correct_answer);
+      }
+    } catch {
+      // 未登录等，仍显示结果
+    } finally {
+      setSubmitting(false);
+      setSubmitted(true);
+    }
+  }, [picked, submitted, submitting, card.question_id]);
 
   return (
     <div className="rounded-xl border border-white/15 bg-white/5 p-3 space-y-2">
@@ -139,13 +304,13 @@ function QuizCard({ card }: { card: Extract<AgentCard, { type: "quiz" }> }) {
       <div className="space-y-1">
         {Object.entries(card.options).map(([k, v]) => {
           const isPicked = picked === k;
-          const isCorrect = revealed && k === correct;
-          const isWrong = revealed && isPicked && k !== correct;
+          const isCorrect = submitted && k === correct;
+          const isWrong = submitted && isPicked && k !== correct;
           return (
             <button
               key={k}
-              onClick={() => !revealed && setPicked(k)}
-              disabled={revealed}
+              onClick={() => !submitted && setPicked(k)}
+              disabled={submitted}
               className={`w-full text-left text-sm px-3 py-1.5 rounded-lg border transition ${
                 isCorrect
                   ? "bg-green-500/15 border-green-400/40 text-green-200"
@@ -162,14 +327,42 @@ function QuizCard({ card }: { card: Extract<AgentCard, { type: "quiz" }> }) {
           );
         })}
       </div>
-      <button
-        onClick={() => setRevealed(true)}
-        disabled={!picked || revealed}
-        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs bg-white/8 hover:bg-white/12 border border-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
-      >
-        <CheckCircle2 size={12} /> 提交作答
-      </button>
-      {revealed && card.explain && (
+      <div className="flex items-center gap-2">
+        <button
+          onClick={handleSubmit}
+          disabled={!picked || submitted || submitting}
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs bg-white/8 hover:bg-white/12 border border-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          {submitting ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />}
+          {submitted ? "已提交" : "提交作答"}
+        </button>
+        {!isLoggedIn && !submitted && (
+          <span className="text-[10px] text-white/30">登录后作答可记录到错题本</span>
+        )}
+      </div>
+      {submitted && submitResult && (
+        <div
+          className={`text-xs flex items-center gap-1.5 animate-fade-in ${
+            submitResult.is_correct ? "text-green-400" : "text-red-400"
+          }`}
+        >
+          {submitResult.is_correct ? (
+            <>
+              <PartyPopper size={14} className="shrink-0" />
+              <span className="font-medium">太棒了，回答正确！</span>
+            </>
+          ) : (
+            <>
+              <XCircle size={14} className="shrink-0" />
+              <span>
+                回答错误，正确答案：
+                <span className="text-green-400 font-medium">{submitResult.correct_answer}</span>
+              </span>
+            </>
+          )}
+        </div>
+      )}
+      {submitted && card.explain && (
         <div className="text-xs text-white/70 pt-2 border-t border-white/10">
           <div className="text-white/50 mb-1">解析：</div>
           <MarkdownRenderer content={card.explain} />
@@ -182,6 +375,25 @@ function QuizCard({ card }: { card: Extract<AgentCard, { type: "quiz" }> }) {
 // ---------- 对比表格 ----------
 
 function CompareCard({ card }: { card: Extract<AgentCard, { type: "compare" }> }) {
+  // 防御：LLM 偶发会把 rows 传成对象 / 把 row 传成对象而非数组，
+  // 如果不挡，整棵 React 树会崩塌成空白页。这里把任何非数组转成空数组，
+  // 把非数组的 row 用 Object.values 兜底转换。
+  const columns: unknown[] = Array.isArray(card.columns) ? card.columns : [];
+  const rawRows: unknown[] = Array.isArray(card.rows) ? card.rows : [];
+  const rows: unknown[][] = rawRows.map((row) => {
+    if (Array.isArray(row)) return row;
+    if (row && typeof row === "object") return Object.values(row);
+    return [row];
+  });
+
+  if (columns.length === 0 && rows.length === 0) {
+    return (
+      <div className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-white/50">
+        {card.title || "对比卡片"}（数据格式异常，已跳过渲染）
+      </div>
+    );
+  }
+
   return (
     <div className="rounded-xl border border-white/15 bg-white/5 overflow-hidden">
       {card.title && (
@@ -193,18 +405,24 @@ function CompareCard({ card }: { card: Extract<AgentCard, { type: "compare" }> }
         <table className="w-full text-xs text-white/85">
           <thead>
             <tr className="bg-white/5">
-              {card.columns.map((c, i) => (
+              {columns.map((c, i) => (
                 <th key={i} className="px-3 py-2 text-left font-medium text-white/60 border-b border-white/10">
-                  {c}
+                  {String(c ?? "")}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {card.rows.map((row, i) => (
+            {rows.map((row, i) => (
               <tr key={i} className="border-b border-white/5 last:border-b-0">
                 {row.map((cell, j) => (
-                  <td key={j} className="px-3 py-2 align-top">{cell}</td>
+                  <td key={j} className="px-3 py-2 align-top">
+                    {cell == null
+                      ? ""
+                      : typeof cell === "object"
+                      ? JSON.stringify(cell)
+                      : String(cell)}
+                  </td>
                 ))}
               </tr>
             ))}

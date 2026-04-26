@@ -20,6 +20,7 @@ class QuestionType(str, enum.Enum):
     FILL_BLANK = "fill_blank"           # 填空题
     SHORT_ANSWER = "short_answer"       # 简答题
     ALGORITHM = "algorithm"             # 算法设计题
+    COMPREHENSIVE = "comprehensive"     # 综合应用题（大题，41-47），可能含算法/简答/分析等多种子问
 
 
 class QuestionSource(str, enum.Enum):

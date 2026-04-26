@@ -76,8 +76,9 @@ def load_year(year: int) -> list[dict]:
             "options": q.get("options") or None,
             "has_image": q.get("has_image", False),
             "image_desc": q.get("image_desc"),
-            "answer": exp.get("answer", ""),
-            "explanation": exp.get("explanation", ""),
+            # 大题在 explanations.json 里 answer 字段为 null，必须用 `or ""` 防 NotNull 违反
+            "answer": exp.get("answer") or "",
+            "explanation": exp.get("explanation") or "",
         })
     return merged
 
@@ -195,6 +196,7 @@ async def main():
                         question_type=QuestionType(q["type"]),
                         source=QuestionSource.REAL_EXAM,
                         year=q["year"],
+                        number=q["number"],  # 直接写入题号，免后续 backfill
                         content=q["stem"],
                         options=q["options"],
                         answer=q["answer"],

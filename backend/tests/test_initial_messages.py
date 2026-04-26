@@ -5,13 +5,13 @@
 """
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
-from app.modules.agent.graph import SYSTEM_PROMPT, build_initial_messages
+from app.modules.agent.graph import SYSTEM_PROMPT_BASE, build_initial_messages
 
 
 def test_prepends_system_prompt():
     msgs = build_initial_messages([{"role": "user", "content": "hi"}])
     assert isinstance(msgs[0], SystemMessage)
-    assert msgs[0].content == SYSTEM_PROMPT
+    assert msgs[0].content == SYSTEM_PROMPT_BASE
 
 
 def test_role_mapping():
@@ -33,7 +33,7 @@ def test_system_from_api_layer_preserved():
         {"role": "user", "content": "hi"},
     ])
     # 首条仍是 SYSTEM_PROMPT；第二条是用户传的 system
-    assert msgs[0].content == SYSTEM_PROMPT
+    assert msgs[0].content == SYSTEM_PROMPT_BASE
     assert isinstance(msgs[1], SystemMessage) and msgs[1].content == "额外系统信息"
 
 

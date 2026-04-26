@@ -24,6 +24,6 @@ class AuthDAO:
 
     async def create_user(self, user: User) -> User:
         self.db.add(user)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(user)
         return user

@@ -30,7 +30,7 @@ class ConversationDAO:
                 return row
         conv = Conversation(user_id=user_id, session_key=session_key, title=title)
         self.db.add(conv)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(conv)
         return conv
 
@@ -48,7 +48,7 @@ class ConversationDAO:
             meta=meta,
         )
         self.db.add(msg)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(msg)
         return msg
 

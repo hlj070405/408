@@ -1,7 +1,9 @@
 """题目图片工具：扫描 data/images/questions/{year}/ 目录，返回可用图片路径列表。"""
 from __future__ import annotations
 
+import base64
 import logging
+import mimetypes
 from pathlib import Path
 from typing import Optional
 
@@ -41,6 +43,33 @@ def build_image_urls(year: int, number: str, base_url: str = "/api/v1/images") -
     """返回完整 URL 列表，如 ["/api/v1/images/2023/05.png", "/api/v1/images/2023/05_2.png"]"""
     filenames = list_question_images(year, number)
     return [f"{base_url}/{year}/{fn}" for fn in filenames]
+
+
+def build_image_data_urls(year: int, number: str) -> list[str]:
+    """把题目配图读成 base64 data URL，给多模态 LLM 直接看。
+
+    返回 ["data:image/png;base64,xxxx", ...]；目录不存在或无图返回 []。
+    LLM 服务端拉不到 localhost:8000 的图，所以不能传相对 URL；上 OSS 又繁琐，
+    内嵌 base64 是最简单可靠的方案（一张题图 ~10-30KB base64，token 成本 <100）。
+    """
+    year_dir = IMAGES_ROOT / str(year)
+    if not year_dir.is_dir():
+        return []
+    filenames = list_question_images(year, number)
+    out: list[str] = []
+    for fn in filenames:
+        fp = year_dir / fn
+        try:
+            data = fp.read_bytes()
+        except OSError:
+            logger.exception("读取题图失败 %s", fp)
+            continue
+        mime, _ = mimetypes.guess_type(fp.name)
+        if not mime:
+            mime = "image/png"
+        b64 = base64.b64encode(data).decode("ascii")
+        out.append(f"data:{mime};base64,{b64}")
+    return out
 
 
 def build_image_markdown(year: int, number: str, base_url: str = "/api/v1/images") -> str:

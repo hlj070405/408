@@ -133,7 +133,7 @@ class RAGService:
             created += 1
 
         self.db.add_all(chunks_to_add)
-        await self.db.commit()
+        await self.db.flush()
 
         return DocumentImportResponse(
             document_id=doc.id,

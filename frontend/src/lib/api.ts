@@ -97,6 +97,23 @@ export async function fetchQuestionDetail(id: number) {
   return apiFetch<QuestionDetail>(`/quiz/questions/${id}`);
 }
 
+export async function submitAnswer(questionId: number, userAnswer: string, timeSpentSec?: number) {
+  return apiFetch<SubmitAnswerResponse>("/quiz/submit", {
+    method: "POST",
+    body: JSON.stringify({
+      question_id: questionId,
+      user_answer: userAnswer,
+      time_spent_sec: timeSpentSec ?? null,
+    }),
+  });
+}
+
+export interface SubmitAnswerResponse {
+  is_correct: boolean;
+  correct_answer: string;
+  explanation: string | null;
+}
+
 export async function fetchHome() {
   return apiFetch<{
     greeting: string;

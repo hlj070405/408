@@ -99,7 +99,7 @@ class NotebookService:
 
         # 5) 回填 knowledge_document_id
         notebook.knowledge_document_id = doc.id
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(notebook)
 
         return NotebookUploadResponse(

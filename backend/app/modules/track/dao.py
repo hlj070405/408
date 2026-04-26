@@ -44,7 +44,7 @@ class TrackDAO:
             mastery.correct_count += 1
         mastery.mastery_level = mastery.correct_count / mastery.total_attempts
 
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(mastery)
         return mastery
 

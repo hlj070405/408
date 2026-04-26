@@ -15,7 +15,7 @@ export function StatusBar() {
           {isStreaming ? "thinking..." : "ready"}
         </span>
         <span className="text-white/25">·</span>
-        <span>deepseek-v4-pro</span>
+        <span>qwen3.6-plus</span>
       </div>
 
       <div className="flex items-center gap-3">

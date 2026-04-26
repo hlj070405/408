@@ -105,5 +105,5 @@ async def delete_conversation(
     if not row or row.user_id != user_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="对话不存在")
     await db.delete(row)
-    await db.commit()
+    await db.flush()
     return None

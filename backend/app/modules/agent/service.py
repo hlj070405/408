@@ -38,6 +38,38 @@ logger = logging.getLogger(__name__)
 _POINTS_PATTERN = re.compile(r"给你\s*([1-9]\d{0,2})\s*积分")
 _MAX_POINTS_PER_TURN = 50  # 单轮上限，防通胀
 
+# 对话轮次截断：保留最近 N 轮（1轮 = 1 user + 1 assistant），更早的由记忆档案覆盖
+_MAX_CONVERSATION_ROUNDS = 6
+
+
+def _truncate_messages(messages: list[dict], max_rounds: int = _MAX_CONVERSATION_ROUNDS) -> list[dict]:
+    """按轮次截断对话历史，保留最近 max_rounds 轮完整对话。
+    
+    一轮 = 1条 user + 紧跟的 assistant（可能多条，含 tool_calls）。
+    记忆档案已在 load_context 节点注入，所以更早的对话不需要重复。
+    """
+    if len(messages) <= max_rounds * 3:  # 粗略判断，短对话不截断
+        return messages
+    
+    # 从后往前数 user 消息，定位第 max_rounds 个 user 的位置作为截断起点
+    user_count = 0
+    should_truncate = False
+    cutoff = 0
+    for i in range(len(messages) - 1, -1, -1):
+        if messages[i].get("role") == "user":
+            user_count += 1
+            if user_count == max_rounds:
+                cutoff = i
+                should_truncate = True
+                break
+    
+    if not should_truncate or cutoff == 0:
+        return messages
+    
+    truncated = messages[cutoff:]
+    logger.info("[truncate] 截断对话: 原始=%d条, 保留=%d条 (最近%d轮)", len(messages), len(truncated), max_rounds)
+    return truncated
+
 
 class AgentService:
     def __init__(self, db: AsyncSession, user_id: Optional[int] = None):
@@ -57,7 +89,16 @@ class AgentService:
                     select(Conversation).where(Conversation.id == req.conversation_id)
                 )
             ).scalar_one_or_none()
-            if row is None or row.user_id != self.user_id:
+            if row is None:
+                logger.warning("conversation_id=%s 不存在，自动新建会话 user_id=%s", req.conversation_id, self.user_id)
+                conv = await dao.get_or_create(
+                    user_id=self.user_id,
+                    session_key=req.session_key,
+                    title=_derive_title(req.messages),
+                )
+                await self.db.commit()
+                return conv.id
+            if row.user_id != self.user_id:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND, detail="对话不存在"
                 )
@@ -67,6 +108,7 @@ class AgentService:
             session_key=req.session_key,
             title=_derive_title(req.messages),
         )
+        await self.db.commit()
         return conv.id
 
     async def _persist_new_messages(
@@ -88,7 +130,8 @@ class AgentService:
     async def chat(self, req: AgentChatRequest) -> AgentChatResponse:
         conversation_id = await self._ensure_conversation(req)
         graph = build_graph(self.db, self.user_id)
-        initial = build_initial_messages([m.model_dump() for m in req.messages])
+        truncated = _truncate_messages([m.model_dump() for m in req.messages])
+        initial = build_initial_messages(truncated)
         old_len = len(initial)
 
         final_state = await graph.ainvoke(
@@ -158,7 +201,8 @@ class AgentService:
         t_start = time.monotonic()
         conversation_id = await self._ensure_conversation(req)
         graph = build_graph(self.db, self.user_id)
-        initial = build_initial_messages([m.model_dump() for m in req.messages])
+        truncated = _truncate_messages([m.model_dump() for m in req.messages])
+        initial = build_initial_messages(truncated)
         old_len = len(initial)
 
         inputs = {
@@ -348,6 +392,7 @@ class AgentService:
         awarded = await self._maybe_award_points(reply)
         if awarded > 0:
             yield _sse("points", {"delta": awarded, "reason": "AI 奖励"})
+        await self.db.commit()
 
         # 计时汇总
         total_ms = (time.monotonic() - t_start) * 1000

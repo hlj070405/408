@@ -38,6 +38,9 @@ import app.modules.points.models  # noqa: F401
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # 生产环境安全校验
+    if not settings.DEBUG and settings.SECRET_KEY == "dev-secret-key-change-in-production":
+        raise RuntimeError("生产环境 SECRET_KEY 不能使用默认值，请在 .env 中配置")
     # pgvector extension 需要在 migration 之前存在；Alembic 不管 extension，这里保留
     async with engine.begin() as conn:
         await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))

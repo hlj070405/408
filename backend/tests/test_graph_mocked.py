@@ -64,6 +64,7 @@ def mock_question_row():
     return SimpleNamespace(
         id=101,
         year=2023,
+        number=1,
         subject=SimpleNamespace(value="ds"),
         question_type=SimpleNamespace(value="single_choice"),
         content="下列对顺序存储的有序表实现给定操作的算法中，平均时间复杂度为 O(1) 的是",
@@ -87,7 +88,7 @@ def mock_db(mock_question_row):
 
 async def test_graph_runs_tool_then_responds(monkeypatch, mock_db):
     """
-    用户无上下文 question_id，模型决定调 get_question_official(101) 再组织回答。
+    用户无上下文 question_id，模型决定调 show_question_card(101) 再组织回答。
     期望：
       - state.messages 最终有 4 条：Human → AIMessage(tool_calls) → ToolMessage → AIMessage(final)
       - 最终 AIMessage 内容来自第二次 fake 回复
@@ -98,7 +99,7 @@ async def test_graph_runs_tool_then_responds(monkeypatch, mock_db):
             content="",
             tool_calls=[
                 {
-                    "name": "get_question_official",
+                    "name": "show_question_card",
                     "args": {"question_id": 101},
                     "id": "call_1",
                     "type": "tool_call",
@@ -107,7 +108,7 @@ async def test_graph_runs_tool_then_responds(monkeypatch, mock_db):
         ),
         AIMessage(content="这道题正确答案是 D。顺序存储的随机访问是 O(1)。"),
     ]
-    monkeypatch.setattr(graph_mod, "_make_llm", lambda: _FakeChatModel(fake_responses))
+    monkeypatch.setattr(graph_mod, "_get_main_llm", lambda: _FakeChatModel(fake_responses))
 
     compiled = graph_mod.build_graph(db=mock_db, user_id=None)
 
@@ -137,7 +138,7 @@ async def test_graph_no_tools_short_circuit(monkeypatch, mock_db):
     模型一次就返回纯文本（通用概念题）—— 不应进入 tools 节点。
     """
     fake_responses = [AIMessage(content="TCP 三次握手是为了确认双方收发能力...")]
-    monkeypatch.setattr(graph_mod, "_make_llm", lambda: _FakeChatModel(fake_responses))
+    monkeypatch.setattr(graph_mod, "_get_main_llm", lambda: _FakeChatModel(fake_responses))
 
     compiled = graph_mod.build_graph(db=mock_db, user_id=None)
     initial_msgs = graph_mod.build_initial_messages([
@@ -174,7 +175,7 @@ async def test_graph_injects_question_context_when_question_id_present(
 
     fake_responses = [AIMessage(content="选 D 因为随机访问 O(1)。")]
     monkeypatch.setattr(
-        graph_mod, "_make_llm",
+        graph_mod, "_get_main_llm",
         lambda: _CapturingFake(fake_responses),
     )
 
@@ -191,5 +192,5 @@ async def test_graph_injects_question_context_when_question_id_present(
 
     assert captured_messages, "agent_node 至少该调用一次 LLM"
     all_content = "\n".join(m.content for m in captured_messages[0] if isinstance(m.content, str))
-    assert "[题目上下文]" in all_content
-    assert "官方答案（权威）：D" in all_content
+    assert "[上下文注入]" in all_content
+    assert "官方答案（权威）: D" in all_content

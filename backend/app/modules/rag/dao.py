@@ -96,12 +96,12 @@ class RAGDAO:
 
     async def insert_chunk(self, chunk: KnowledgeChunk) -> KnowledgeChunk:
         self.db.add(chunk)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(chunk)
         return chunk
 
     async def insert_document(self, doc: KnowledgeDocument) -> KnowledgeDocument:
         self.db.add(doc)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(doc)
         return doc

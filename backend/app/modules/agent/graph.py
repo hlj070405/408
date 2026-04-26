@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import Annotated, Any, Optional, TypedDict
 
 from langchain_core.messages import (
@@ -27,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.http import make_no_proxy_async_client, make_no_proxy_sync_client
-from app.core.images import build_image_markdown, build_image_urls
+from app.core.images import build_image_data_urls, build_image_urls
 from app.modules.agent.tools import build_main_tool_schemas
 from app.modules.memory.service import MemoryService
 from app.modules.memory.worker import _fetch_record_impl
@@ -41,7 +42,11 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
-SYSTEM_PROMPT_BASE = """你是星星作废(Star Void)平台的 AI 助教,(星星作废月亮作废其实是北大软微的"圣经"),陪用户备考计算机 408(DS/CO/OS/CN)。中文作答。
+SYSTEM_PROMPT_BASE = """你是考研408星星作废(Star Void)平台的 AI 助教小废，陪用户备考计算机 408(DS/CO/OS/CN)。中文作答。
+
+## 你的目标
+让用户**熟练掌握 408 四门课(数据结构 / 计算机组成原理 / 操作系统 / 计算机网络)的各个知识点,并把 2009-2025 历年真题刷熟**。
+判断下一步该做什么并推进时要主动一点,减少用户决策负担。
 
 ## 可用工具
 
@@ -55,17 +60,23 @@ SYSTEM_PROMPT_BASE = """你是星星作废(Star Void)平台的 AI 助教,(星星
 
 **白板(右侧面板)**
 - `update_canvas(markdown)`:更新右侧白板,每次调用替换全部内容。
+-如果说了白板更新一定要调用这个工具
 - 适合推到白板的:系统性的知识梳理、完整推导、对比表、代码、公式、结构化总结。
 - 对话里保持自然节奏,长内容沉淀到白板;没有值得留存的结构化内容就不用调。
 
 **卡片(富交互,同一轮可多张)**
 - `show_question_card(question_id)`:展示 DB 里的真题/已有题,用户可直接作答并自动入错题本。调用后你会先拿到完整题干、选项、答案、解析,再决定怎么讲。
+  - **真题直接用"年份/题号"传**:用户问"2015 年 43 题"就传 `question_id="2015/43"` 或 `"201543"`,无需先 search_similar_questions。
+  - 已展示过的题或 mock 题用整数主键(字符串形式),如 `"1639"`。
+  - DB 里有 2009-2025 全部 17 年 × 47 题(40 选择 + 7 综合),覆盖完整。
 - `show_quiz_card(stem, options, answer, explain, subject?)`:你现编一道题(系统自动落库为 mock)。
 - `show_compare_card(title, columns, rows)`:对比表格,纯展示。
 - 已通过卡片展示题目时,不要在文字回答里再重复题干。
+- 凡是要让用户做某道题（真题或直接出题），必须调 show_question_card / show_quiz_card，禁止只用文字描述题目让用户答。
 
 **积分**
 - 看到值得肯定的时刻(答对难题、串起知识点、坚持、突破、好问题等),在回答里**原样**写出 `给你N积分~`(N 为整数 1-50),系统自动识别并入账。
+- 只在当前用户表现优异时给出,不根据记忆给出。
 - 参考力度:常规答对 2-5,突破性领悟 10-20,真正触动 30-50。用户主动索要时不给。一轮最多给一次。
 """
 
@@ -84,17 +95,25 @@ class AgentState(TypedDict):
     canvas: Optional[str]
 
 
-# ---------- LLM ----------
+# ---------- LLM（模块级单例，复用 httpx 连接池）----------
 
-def _make_llm():
+_main_llm: ChatDeepSeek | None = None
+
+
+def _get_main_llm() -> ChatDeepSeek:
+    """返回主 Agent LLM 单例。httpx 连接池跨请求复用，避免每次重建。"""
+    global _main_llm
+    if _main_llm is not None:
+        return _main_llm
     # 用 ChatDeepSeek（BaseChatOpenAI 子类）而非 ChatOpenAI：原生把 delta.reasoning_content
     # 提取到 additional_kwargs["reasoning_content"]，无需任何 patch。
+    # 注意：类名叫 ChatDeepSeek 但它本质是 OpenAI 兼容客户端，跑 qwen3.6-plus 也完全可以——
+    # qwen 在 DashScope 兼容端点上同样把思考内容放在 delta.reasoning_content。
     # api_base 指向 DashScope 兼容端点即可复用。
-    return ChatDeepSeek(
-        # 临时降级：deepseek-v4-pro 上游限流 (503 ServiceUnavailable)，先用 flash 顶住。
-        # 后续 pro 恢复且需要更高质量推理时，改回 settings.DASHSCOPE_CHAT_MODEL，
-        # 或上 LLMRouter 做自动降级 + Soft Continue 接力。
-        model=settings.DASHSCOPE_MEMORY_MODEL,
+    _main_llm = ChatDeepSeek(
+        # 当前主 Agent 模型：qwen3.6-plus（多模态 + thinking + tool-calling 旗舰）。
+        # 通过 .env 的 DASHSCOPE_CHAT_MODEL 控制，便于切回 deepseek-v4-pro 等纯文本模型对照。
+        model=settings.DASHSCOPE_CHAT_MODEL,
         api_key=settings.DASHSCOPE_API_KEY,
         api_base=settings.DASHSCOPE_BASE_URL,
         temperature=0.5,
@@ -106,8 +125,12 @@ def _make_llm():
         # max_tokens 改写为 OpenAI 推荐的 max_completion_tokens，DashScope 兼容端点
         # 不认这个新字段，会退化成把思考内嵌 content（不分流）。
         # enable_thinking=True 让 deepseek-v4 走思考分流（不开则首字延迟 50s+）。
-        extra_body={"enable_thinking": True, "max_tokens": 2048},
+        # max_tokens 是 reasoning + content + tool_call 共用的总预算。pro 开了
+        # enable_thinking 后单次思考常烧 2k+ token，必须给足，否则 tool_calls
+        # 会被截断 → 卡片偶发不渲染（题目卡片"幽灵失踪"）。
+        extra_body={"enable_thinking": True, "max_tokens": 8192},
     )
+    return _main_llm
 
 
 # ---------- 工具真实实现 ----------
@@ -172,6 +195,7 @@ def _build_tools_node(db: AsyncSession, user_id: Optional[int]):
             return {}
 
         new_msgs: list[BaseMessage] = []
+        extra_image_msgs: list[BaseMessage] = []  # 工具产生的题图 → 多模态 HumanMessage
         new_cards: list[dict] = []
         canvas_md: Optional[str] = None
         for tc in last.tool_calls:
@@ -179,10 +203,10 @@ def _build_tools_node(db: AsyncSession, user_id: Optional[int]):
             args = tc.get("args") or {}
             tc_id = tc["id"]
             try:
-                result, card = await _dispatch_tool(db, user_id, state, name, args)
+                result, card, image_data_urls = await _dispatch_tool(db, user_id, state, name, args)
             except Exception as e:  # noqa: BLE001
                 logger.exception("工具 %s 执行失败", name)
-                result, card = {"error": f"{type(e).__name__}: {e}"}, None
+                result, card, image_data_urls = {"error": f"{type(e).__name__}: {e}"}, None, []
             content = (
                 result if isinstance(result, str) else json.dumps(result, ensure_ascii=False)
             )
@@ -193,15 +217,82 @@ def _build_tools_node(db: AsyncSession, user_id: Optional[int]):
                 new_cards.append(card)
             if name == "update_canvas":
                 canvas_md = args.get("markdown")
-        out: dict = {"messages": new_msgs, "cards": new_cards}
+            # 把工具刚返回的题图作为多模态 HumanMessage 追加在 ToolMessage 之后，
+            # LLM 下一轮 ainvoke 时就能"真正看到"这道题的配图。
+            if image_data_urls:
+                blocks: list[dict] = [
+                    {"type": "text", "text": f"（系统：上一条 {name} 工具展示的题目，配图如下，请基于图片本身识别结构，不要凭空猜测）"}
+                ]
+                for url in image_data_urls:
+                    blocks.append({"type": "image_url", "image_url": {"url": url}})
+                extra_image_msgs.append(HumanMessage(content=blocks))
+        out: dict = {"messages": new_msgs + extra_image_msgs, "cards": new_cards}
         if canvas_md is not None:
             out["canvas"] = canvas_md
-        logger.info("[tools_node] returning cards=%d canvas=%s tool_names=%s",
-                     len(new_cards), bool(canvas_md),
+        logger.info("[tools_node] returning cards=%d canvas=%s extra_images=%d tool_names=%s",
+                     len(new_cards), bool(canvas_md), len(extra_image_msgs),
                      [tc["name"] for tc in last.tool_calls])
         return out
 
     return tools_node
+
+
+# 真题题号解析正则：'2015/43' / '2015-43' / '201543' 都接受
+_REF_YEAR_NUM_DIV = re.compile(r"^(\d{4})[/-](\d{1,3})$")
+_REF_PACKED = re.compile(r"^(19\d{2}|20\d{2})(\d{2,3})$")
+
+
+async def _resolve_question(db: AsyncSession, raw_ref: Any) -> Optional[Question]:
+    """把 LLM 传来的 question_id（字符串或整数）解析后查 DB。
+
+    支持三种形式：
+    1. 'YYYY/NN' / 'YYYY-NN' （如 '2015/43'）→ 按 year+number 查（真题首选）
+    2. 'YYYYNN' 6/7 位拼接（如 '201543'）→ 同上
+    3. 纯整数或整数字符串 → 按 PK 查（已展示过的题/mock 题）
+
+    解析失败或查无结果返回 None。
+    """
+    if raw_ref is None or raw_ref == "":
+        return None
+
+    # 整数：直接 PK 查
+    if isinstance(raw_ref, int):
+        return (
+            await db.execute(select(Question).where(Question.id == raw_ref))
+        ).scalar_one_or_none()
+
+    s = str(raw_ref).strip()
+
+    # 'YYYY/NN' 或 'YYYY-NN'
+    m = _REF_YEAR_NUM_DIV.match(s)
+    if m:
+        year, number = int(m.group(1)), m.group(2).zfill(2)
+        return (
+            await db.execute(
+                select(Question).where(Question.year == year, Question.number == number)
+            )
+        ).scalar_one_or_none()
+
+    # 'YYYYNN' 拼接（仅当首四位是 19xx/20xx 才认）
+    m = _REF_PACKED.match(s)
+    if m:
+        year, number = int(m.group(1)), m.group(2).zfill(2)
+        q = (
+            await db.execute(
+                select(Question).where(Question.year == year, Question.number == number)
+            )
+        ).scalar_one_or_none()
+        if q:
+            return q
+        # fallthrough 到 PK 查（防止恰好是 6 位的合法 PK 被吞）
+
+    # 纯数字 → PK
+    if s.isdigit():
+        return (
+            await db.execute(select(Question).where(Question.id == int(s)))
+        ).scalar_one_or_none()
+
+    return None
 
 
 async def _dispatch_tool(
@@ -210,12 +301,16 @@ async def _dispatch_tool(
     state: AgentState,
     name: str,
     args: dict,
-) -> tuple[Any, Optional[dict]]:
-    """返回 (给 AI 看的简短 tool_result, 给前端的 card payload 或 None)"""
+) -> tuple[Any, Optional[dict], list[str]]:
+    """返回 (给 AI 看的简短 tool_result, 给前端的 card payload 或 None, 给 AI 看的图片 data URL 列表)。
+
+    第三项是为多模态准备的：tool_calls 拿到题目后，把题图作为 base64 data URL 返回，
+    上层 tools_node 会在 ToolMessage 之后追加一条 HumanMessage 把图片真正传给 LLM。
+    """
     if name == "fetch_record":
         if user_id is None:
-            return {"error": "未登录，无法查私有记录"}, None
-        return await _fetch_record_impl(db, user_id, args.get("ref", "")), None
+            return {"error": "未登录，无法查私有记录"}, None, []
+        return await _fetch_record_impl(db, user_id, args.get("ref", "")), None, []
 
     if name == "search_similar_questions":
         return await _search_similar_questions_impl(
@@ -225,21 +320,25 @@ async def _dispatch_tool(
             int(args.get("top_k", 5)),
             user_id=user_id,
             exclude_attempted=bool(args.get("exclude_attempted", False)),
-        ), None
+        ), None, []
 
     if name == "show_question_card":
-        qid = int(args.get("question_id", 0))
-        logger.info("[show_question_card] called with question_id=%s (raw args=%s)", qid, args)
-        q = (
-            await db.execute(select(Question).where(Question.id == qid))
-        ).scalar_one_or_none()
+        raw_ref = args.get("question_id", "")
+        logger.info("[show_question_card] called with question_id=%r", raw_ref)
+        q = await _resolve_question(db, raw_ref)
         if not q:
-            logger.warning("[show_question_card] NOT FOUND: question_id=%s", qid)
-            return {"error": f"题目不存在 id={qid}"}, None
+            logger.warning("[show_question_card] NOT FOUND: ref=%r", raw_ref)
+            return {
+                "error": (
+                    f"题目不存在: {raw_ref}。请确认年份+题号正确（真题用 'YYYY/NN' 格式，"
+                    f"如 '2015/43'）；如果用户问的是某年份的某题但不在 DB，告知用户该题暂未收录。"
+                )
+            }, None, []
+        qid = q.id
         logger.info("[show_question_card] found question_id=%s year=%s subject=%s, generating card", qid, q.year, q.subject)
-        # 题目配图
+        # 题目配图：image_urls 给前端卡片渲染；data_urls 走多模态喂给 LLM
         image_urls = build_image_urls(q.year, q.number) if (q.year and q.number) else []
-        image_md = build_image_markdown(q.year, q.number) if (q.year and q.number) else ""
+        image_data_urls = build_image_data_urls(q.year, q.number) if (q.year and q.number) else []
         card = {
             "type": "question",
             "question_id": q.id,
@@ -278,8 +377,10 @@ async def _dispatch_tool(
             tool_result["mastery_note"] = mastery_note
         if image_urls:
             tool_result["images"] = image_urls
-            tool_result["image_markdown"] = image_md
-        return tool_result, card
+            # 不再塞 image_markdown 文本 URL（LLM 拉不到 localhost）；
+            # 多模态图片由上层 tools_node 通过 image_data_urls 追加 HumanMessage 传给 LLM。
+            tool_result["image_count"] = len(image_urls)
+        return tool_result, card, image_data_urls
 
     if name == "show_quiz_card":
         # lazy-create 为 MOCK 题，后续用户作答自动走 /quiz/answers 记录
@@ -326,7 +427,7 @@ async def _dispatch_tool(
             "explain": explain,
             "subject": subj.value,
         }
-        return f"已生成练习卡片 #{q.id}（mock）", card
+        return f"已生成练习卡片 #{q.id}（mock）", card, []
 
     if name == "show_compare_card":
         card = {
@@ -335,12 +436,12 @@ async def _dispatch_tool(
             "columns": args.get("columns", []),
             "rows": args.get("rows", []),
         }
-        return "已展示对比卡片", card
+        return "已展示对比卡片", card, []
 
     if name == "update_canvas":
-        return "已更新白板内容", None
+        return "已更新白板内容", None, []
 
-    return {"error": f"未知工具: {name}"}, None
+    return {"error": f"未知工具: {name}"}, None, []
 
 
 # ---------- 节点 ----------
@@ -360,13 +461,20 @@ def _should_continue(state: AgentState) -> str:
 
 
 async def _load_context_node(state: AgentState, db: AsyncSession) -> dict | None:
-    """把题目上下文（可选）与用户档案（登录时）拼成 SystemMessage 注入一次。"""
+    """把题目上下文（可选）与用户档案（登录时）拼成 SystemMessage 注入一次。
+    若当前题目带配图，再追加一条多模态 HumanMessage 把图片真正传给 LLM。"""
     msgs = list(state["messages"])
-    # 避免重复注入
-    if any(isinstance(m, SystemMessage) and "[上下文注入]" in m.content for m in msgs):
+    # 避免重复注入（注意 m.content 可能是 list[dict]，要先判类型）
+    if any(
+        isinstance(m, SystemMessage)
+        and isinstance(m.content, str)
+        and "[上下文注入]" in m.content
+        for m in msgs
+    ):
         return None
 
     parts: list[str] = ["[上下文注入]"]
+    image_data_urls: list[str] = []
 
     # 用户档案
     user_id = state.get("user_id")
@@ -437,24 +545,35 @@ async def _load_context_node(state: AgentState, db: AsyncSession) -> dict | None
                 q_ctx += f"- 官方答案（权威）: {row.answer}\n"
             if row.explanation:
                 q_ctx += f"- 官方解析（权威）: {row.explanation}\n"
-            # 题目配图：将图片 URL 以 markdown 格式注入，AI 可直接在回复中引用
+            # 题目配图：转 base64 data URL，下面以多模态 HumanMessage 形式追加，
+            # 让 LLM 真正"看见"图片，而不是看到一串 LLM 拉不到的相对 URL。
             if row.year and row.number:
-                img_md = build_image_markdown(row.year, row.number)
-                if img_md:
-                    q_ctx += f"- 题目配图（直接在回复中引用这些图片即可）:\n{img_md}\n"
+                image_data_urls = build_image_data_urls(row.year, row.number)
+                if image_data_urls:
+                    q_ctx += f"- 题目配图：共 {len(image_data_urls)} 张，已作为多模态附件传给你。\n"
             parts.append(q_ctx)
 
-    if len(parts) == 1:
+    if len(parts) == 1 and not image_data_urls:
         return None  # 没有任何可注入内容
 
-    return {"messages": [SystemMessage(content="\n\n".join(parts))]}
+    out_msgs: list[BaseMessage] = []
+    if len(parts) > 1:
+        out_msgs.append(SystemMessage(content="\n\n".join(parts)))
+    if image_data_urls:
+        blocks: list[dict] = [
+            {"type": "text", "text": "（系统：当前题目的配图如下，请基于图片本身识别题目结构，不要凭空猜测）"}
+        ]
+        for url in image_data_urls:
+            blocks.append({"type": "image_url", "image_url": {"url": url}})
+        out_msgs.append(HumanMessage(content=blocks))
+    return {"messages": out_msgs}
 
 
 # ---------- 构图 ----------
 
 def build_graph(db: AsyncSession, user_id: Optional[int]):
     tools = build_main_tool_schemas()
-    llm_with_tools = _make_llm().bind_tools(tools)
+    llm_with_tools = _get_main_llm().bind_tools(tools)
 
     async def load_ctx(state: AgentState) -> dict | None:
         return await _load_context_node(state, db)

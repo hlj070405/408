@@ -27,7 +27,16 @@ class SimilarQuestionsArgs(BaseModel):
 
 
 class ShowQuestionCardArgs(BaseModel):
-    question_id: int = Field(..., description="已有题目 id（DB 里 questions 表的主键）")
+    question_id: str = Field(
+        ...,
+        description=(
+            "题目标识，三种格式都行："
+            "(1) 真题首选 'YYYYNN'/'YYYY/NN'/'YYYY-NN'，如 '201543'、'2015/43'、'2014-04'，"
+            "    年份+题号即可定位，无需先 search_similar_questions。"
+            "(2) DB 主键整数（用于已展示过的题/mock 题），传字符串形式如 '1639'。"
+            "推荐：用户问'2015 年第 43 题'就直接传 '2015/43'。"
+        ),
+    )
 
 
 class ShowQuizCardArgs(BaseModel):

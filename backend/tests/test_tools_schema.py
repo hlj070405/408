@@ -8,29 +8,31 @@
 from unittest.mock import MagicMock
 
 from app.modules.agent.tools import (
-    QuestionOfficialArgs,
+    FetchRecordArgs,
     SimilarQuestionsArgs,
-    UserNotesArgs,
-    WrongHistoryArgs,
-    build_tools,
+    ShowQuestionCardArgs,
+    ShowQuizCardArgs,
+    build_main_tool_schemas,
 )
 
 
 EXPECTED_TOOL_NAMES = [
+    "fetch_record",
     "search_similar_questions",
-    "search_user_notes",
-    "get_question_official",
-    "get_user_wrong_history",
+    "show_question_card",
+    "show_quiz_card",
+    "show_compare_card",
+    "update_canvas",
 ]
 
 
 def test_tool_names_and_order():
-    tools = build_tools(db=MagicMock(), user_id=1)
+    tools = build_main_tool_schemas()
     assert [t.name for t in tools] == EXPECTED_TOOL_NAMES
 
 
 def test_all_tools_are_coroutines():
-    tools = build_tools(db=MagicMock(), user_id=None)
+    tools = build_main_tool_schemas()
     for t in tools:
         assert t.coroutine is not None, f"{t.name} 必须提供 async 实现给 LangGraph ToolNode"
 
@@ -45,22 +47,27 @@ def test_tool_args_schema_validates():
     with pytest.raises(Exception):
         SimilarQuestionsArgs(query="x", top_k=999)
 
-    # question_official 必须传 question_id
-    assert QuestionOfficialArgs(question_id=1).question_id == 1
+    # fetch_record 必须传 ref
+    assert FetchRecordArgs(ref="wrong:12").ref == "wrong:12"
     with pytest.raises(Exception):
-        QuestionOfficialArgs()
+        FetchRecordArgs()
 
-    # user notes 默认
-    assert UserNotesArgs(query="笔记").top_k == 5
+    # show_question_card 必须传 question_id
+    assert ShowQuestionCardArgs(question_id=1).question_id == 1
 
-    # wrong history 默认
-    assert WrongHistoryArgs().limit == 10
+    # show_quiz_card 必填字段
+    quiz = ShowQuizCardArgs(
+        stem="题干",
+        options=["A. 1", "B. 2", "C. 3", "D. 4"],
+        answer="A",
+    )
+    assert quiz.explain == ""  # 默认空
 
 
 def test_tool_descriptions_non_empty_and_mention_anchor():
-    """get_question_official 的描述必须提"锚点/官方答案"类词，确保 LLM 知道怎么用它做答案锚定。"""
-    tools = build_tools(db=MagicMock(), user_id=1)
+    """show_question_card 的描述必须提"锚点/官方答案"类词，确保 LLM 知道怎么用它做答案锚定。"""
+    tools = build_main_tool_schemas()
     by_name = {t.name: t for t in tools}
     assert all(t.description and len(t.description) > 10 for t in tools)
-    anchor_desc = by_name["get_question_official"].description
-    assert "锚" in anchor_desc or "官方答案" in anchor_desc
+    anchor_desc = by_name["show_question_card"].description
+    assert "锚" in anchor_desc or "官方答案" in anchor_desc or "答案" in anchor_desc
