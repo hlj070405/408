@@ -20,6 +20,7 @@ class ExamService:
         user_id: int,
         year: Optional[int] = None,
         subject: Optional[str] = None,
+        question_count: int = 47,
         time_limit_minutes: int = 180,
     ) -> StartExamResponse:
         # 生成标题
@@ -41,8 +42,8 @@ class ExamService:
         )
         exam = await self.dao.create_exam(exam)
 
-        # 获取题目（按套卷顺序）
-        questions = await self.dao.get_questions_for_exam(year=year, subject=subject, limit=47)
+        # 获取题目（按套卷顺序），使用请求的 question_count
+        questions = await self.dao.get_questions_for_exam(year=year, subject=subject, limit=question_count)
 
         # 如果没有题目，返回空考试
         q_items = [

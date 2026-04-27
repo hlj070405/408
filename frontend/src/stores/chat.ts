@@ -51,6 +51,7 @@ interface ChatState {
   canvasVisible: boolean;
   isStreaming: boolean;
   conversations: ConversationBrief[];
+  pointsBalance: number;
 
   addMessage: (msg: ChatMessage) => void;
   updateLastAssistant: (partial: Partial<ChatMessage>) => void;
@@ -63,6 +64,8 @@ interface ChatState {
   setStreaming: (v: boolean) => void;
   setConversationId: (id: number | null) => void;
   setConversations: (list: ConversationBrief[]) => void;
+  setPointsBalance: (b: number) => void;
+  addPoints: (delta: number) => void;
   clearMessages: () => void;
   newChat: () => void;
 }
@@ -79,6 +82,7 @@ export const useChatStore = create<ChatState>()((set) => ({
   canvasVisible: true,
   isStreaming: false,
   conversations: [],
+  pointsBalance: 0,
 
   addMessage: (msg) => set((s) => ({ messages: [...s.messages, msg] })),
 
@@ -136,6 +140,8 @@ export const useChatStore = create<ChatState>()((set) => ({
   setStreaming: (v) => set({ isStreaming: v }),
   setConversationId: (id) => set({ conversationId: id }),
   setConversations: (list) => set({ conversations: list }),
+  setPointsBalance: (b) => set({ pointsBalance: b }),
+  addPoints: (delta) => set((s) => ({ pointsBalance: s.pointsBalance + delta })),
   clearMessages: () => set({ messages: [], conversationId: null, canvas: null }),
   newChat: () => set({ messages: [], conversationId: null, canvas: null }),
 }));

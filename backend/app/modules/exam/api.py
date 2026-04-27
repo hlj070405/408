@@ -33,6 +33,7 @@ async def start_exam(
         user_id=user_id,
         year=req.year,
         subject=req.subject,
+        question_count=req.question_count,
         time_limit_minutes=req.time_limit_minutes,
     )
 

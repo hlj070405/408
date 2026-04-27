@@ -215,6 +215,9 @@ def _build_tools_node(db: AsyncSession, user_id: Optional[int]):
             )
             if card is not None:
                 new_cards.append(card)
+                # 回写解析后的数字 ID 到 tc args，保证持久化后前端历史重建不会拿到 "2025/39" 这类字符串
+                if "question_id" in card and name in ("show_question_card", "show_quiz_card"):
+                    tc["args"]["question_id"] = card["question_id"]
             if name == "update_canvas":
                 canvas_md = args.get("markdown")
             # 把工具刚返回的题图作为多模态 HumanMessage 追加在 ToolMessage 之后，
@@ -526,6 +529,20 @@ async def _load_context_node(state: AgentState, db: AsyncSession) -> dict | None
                     parts.append("# 掌握度概览\n" + " ".join(digest_tags[:15]))
         except Exception:  # noqa: BLE001
             logger.exception("加载掌握度概览失败 user_id=%s", user_id)
+
+        # 最近做过的题目 question_id 列表（辅助 exclude_attempted 决策）
+        try:
+            recent_qids = (await db.execute(
+                select(UserAnswer.question_id)
+                .where(UserAnswer.user_id == user_id)
+                .order_by(UserAnswer.created_at.desc())
+                .limit(60)
+            )).scalars().all()
+            if recent_qids:
+                unique_qids = list(dict.fromkeys(recent_qids))[:40]  # 去重保序，最多40条
+                parts.append(f"# 最近已做题目 (question_id)列表（search_similar_questions 会自动过滤，无需手动排除）\n{unique_qids}")
+        except Exception:  # noqa: BLE001
+            logger.exception("加载已做题目列表失败 user_id=%s", user_id)
 
     # 当前题目（刷题答疑场景）
     qid = state.get("question_id")

@@ -1,4 +1,5 @@
 import { useAuthStore } from "../stores/auth";
+import { useChatStore } from "../stores/chat";
 
 const BASE = "/api/v1";
 
@@ -48,6 +49,8 @@ export async function login(username: string, password: string) {
     }
   );
   useAuthStore.getState().setAuth(data.access_token, username, data.user_id);
+  // 登录后同步积分余额
+  fetchPointsMe().then((p) => useChatStore.getState().setPointsBalance(p.balance)).catch(() => {});
   return data;
 }
 
@@ -97,6 +100,16 @@ export async function fetchQuestionDetail(id: number) {
   return apiFetch<QuestionDetail>(`/quiz/questions/${id}`);
 }
 
+export interface QuestionUserStatus {
+  attempted: boolean;
+  attempt_count: number;
+  last_is_correct: boolean | null;
+}
+
+export async function fetchQuestionStatus(id: number) {
+  return apiFetch<QuestionUserStatus>(`/quiz/questions/${id}/my-status`);
+}
+
 export async function submitAnswer(questionId: number, userAnswer: string, timeSpentSec?: number) {
   return apiFetch<SubmitAnswerResponse>("/quiz/submit", {
     method: "POST",
@@ -123,4 +136,8 @@ export async function fetchHome() {
     correct_rate_7d: number | null;
     points_balance: number;
   }>("/me/home");
+}
+
+export async function fetchPointsMe() {
+  return apiFetch<{ balance: number; recent_ledger: { id: number; delta: number; reason: string; created_at: string }[] }>("/points/me");
 }

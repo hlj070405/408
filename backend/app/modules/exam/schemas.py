@@ -7,6 +7,7 @@ from pydantic import BaseModel
 class StartExamRequest(BaseModel):
     year: Optional[int] = None          # 指定真题年份，留空=模拟卷
     subject: Optional[str] = None      # 指定科目，留空=全科套卷
+    question_count: int = 47            # 题目数量，默认 47（408 真题标准题量）
     time_limit_minutes: int = 180
 
 

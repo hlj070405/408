@@ -16,9 +16,15 @@ function rebuildCards(toolCalls: Array<{ name: string; args: Record<string, unkn
     if (tc.name === "update_canvas") {
       canvas = (args.markdown as string) ?? canvas;
     } else if (tc.name === "show_question_card") {
+      // args.question_id 可能是 "2025/39"（年/题号）、"201543"（拼接）或纯数字
+      // 优先尝试纯数字解析；年/题号格式无法在前端解析时设为 0 并在展开时显示错误
+      const rawId = args.question_id;
+      const numId = typeof rawId === "number" ? rawId
+        : typeof rawId === "string" && /^\d+$/.test(String(rawId)) ? Number(rawId)
+        : 0;
       cards.push({
         type: "question",
-        question_id: Number(args.question_id),
+        question_id: numId,
         // 历史里没存 year/subject/is_real_exam，展开时会拉详情补全
         is_real_exam: false,
         subject: null,
@@ -40,7 +46,7 @@ function rebuildCards(toolCalls: Array<{ name: string; args: Record<string, unkn
       });
       cards.push({
         type: "quiz",
-        question_id: 0,
+        question_id: typeof args.question_id === "number" ? args.question_id : Number(args.question_id) || 0,
         is_real_exam: false,
         stem: String(args.stem || ""),
         options: optsDict,

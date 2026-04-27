@@ -1,8 +1,8 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { ChevronDown, ChevronRight, FileText, CheckCircle2, Eye, Loader2, PartyPopper, XCircle } from "lucide-react";
 import confetti from "canvas-confetti";
 import { useChatStore, genMsgId, type AgentCard } from "../stores/chat";
-import { fetchQuestionDetail, submitAnswer, type QuestionDetail, type SubmitAnswerResponse } from "../lib/api";
+import { fetchQuestionDetail, fetchQuestionStatus, submitAnswer, type QuestionDetail, type QuestionUserStatus, type SubmitAnswerResponse } from "../lib/api";
 import { useAuthStore } from "../stores/auth";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { streamChat } from "../lib/sse";
@@ -25,7 +25,7 @@ function notifyAIAnswerResult(questionId: number, userAnswer: string, isCorrect:
       .map((m) => ({ role: m.role, content: m.content })),
   ];
 
-  streamChat(apiMessages, latestStore.conversationId);
+  streamChat(apiMessages, latestStore.conversationId, questionId);
 }
 
 function fireConfetti() {
@@ -71,6 +71,15 @@ function QuestionCard({ card }: { card: Extract<AgentCard, { type: "question" }>
   const [detail, setDetail] = useState<QuestionDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<QuestionUserStatus | null>(null);
+  const isLoggedIn = useAuthStore((s) => s.token !== null);
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    fetchQuestionStatus(card.question_id)
+      .then(setStatus)
+      .catch(() => {});
+  }, [card.question_id, isLoggedIn]);
 
   const toggle = useCallback(async () => {
     const next = !expanded;
@@ -103,19 +112,37 @@ function QuestionCard({ card }: { card: Extract<AgentCard, { type: "question" }>
           {card.subject ? ` · ${card.subject.toUpperCase()}` : ""}
           {` · #${card.question_id}`}
         </span>
+        {status?.attempted && (
+          <span
+            className={`ml-auto text-[10px] px-1.5 py-0.5 rounded-full font-medium shrink-0 ${
+              status.last_is_correct
+                ? "bg-green-500/20 text-green-400 border border-green-400/30"
+                : "bg-red-500/20 text-red-400 border border-red-400/30"
+            }`}
+          >
+            {status.last_is_correct ? "✓ 已做" : "✗ 错过"}
+          </span>
+        )}
       </button>
       {expanded && (
         <div className="px-3 pb-3 pt-1 border-t border-white/10">
           {loading && <div className="text-xs text-white/40 py-2">加载中...</div>}
           {error && <div className="text-xs text-red-400 py-2">加载失败：{error}</div>}
-          {detail && <QuestionBody detail={detail} />}
+          {detail && (
+            <QuestionBody
+              detail={detail}
+              onAnswerSubmitted={(isCorrect) =>
+                setStatus({ attempted: true, attempt_count: (status?.attempt_count ?? 0) + 1, last_is_correct: isCorrect })
+              }
+            />
+          )}
         </div>
       )}
     </div>
   );
 }
 
-function QuestionBody({ detail }: { detail: QuestionDetail }) {
+function QuestionBody({ detail, onAnswerSubmitted }: { detail: QuestionDetail; onAnswerSubmitted?: (isCorrect: boolean) => void }) {
   const isLoggedIn = useAuthStore((s) => s.token !== null);
   const [picked, setPicked] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -138,6 +165,7 @@ function QuestionBody({ detail }: { detail: QuestionDetail }) {
         confettiFired.current = true;
         fireConfetti();
       }
+      onAnswerSubmitted?.(res.is_correct);
       if (!aiNotified.current) {
         aiNotified.current = true;
         notifyAIAnswerResult(detail.id, picked, res.is_correct, res.correct_answer);

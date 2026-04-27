@@ -15,6 +15,7 @@ interface SSECallbacks {
 export async function streamChat(
   messages: { role: string; content: string }[],
   conversationId: number | null,
+  questionId: number | null = null,
   callbacks: SSECallbacks = {}
 ) {
   const token = useAuthStore.getState().token;
@@ -40,6 +41,7 @@ export async function streamChat(
       body: JSON.stringify({
         messages,
         conversation_id: conversationId,
+        question_id: questionId,
       }),
     });
 
@@ -94,6 +96,9 @@ export async function streamChat(
             case "card":
               console.log("[sse] card event received:", evt.card);
               if (evt.card) s.addCardToLastAssistant(evt.card as AgentCard);
+              break;
+            case "points":
+              if (evt.delta) s.addPoints(evt.delta);
               break;
             case "conversation_id":
               s.setConversationId(evt.id);

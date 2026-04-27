@@ -129,6 +129,18 @@ class AgentService:
 
     async def chat(self, req: AgentChatRequest) -> AgentChatResponse:
         conversation_id = await self._ensure_conversation(req)
+
+        # 持久化当前用户消息（在 graph 运行前）
+        if conversation_id is not None:
+            dao = ConversationDAO(self.db)
+            for m in reversed(req.messages):
+                if m.role == "user":
+                    last_user_content = m.content
+                    existing = await dao.get_last_user_message(conversation_id)
+                    if existing is None or existing != last_user_content:
+                        await dao.add_message(conversation_id, "user", last_user_content, None)
+                    break
+
         graph = build_graph(self.db, self.user_id)
         truncated = _truncate_messages([m.model_dump() for m in req.messages])
         initial = build_initial_messages(truncated)
@@ -200,6 +212,20 @@ class AgentService:
     async def stream_events(self, req: AgentChatRequest) -> AsyncIterator[str]:
         t_start = time.monotonic()
         conversation_id = await self._ensure_conversation(req)
+
+        # 持久化当前用户消息（在 graph 运行前，确保失败也不丢）
+        if conversation_id is not None:
+            dao = ConversationDAO(self.db)
+            for m in reversed(req.messages):
+                if m.role == "user":
+                    # 简单去重：最后一条同内容 user 消息不重复写
+                    last_user_content = m.content
+                    # 查最近一条 user 消息是否同内容
+                    existing = await dao.get_last_user_message(conversation_id)
+                    if existing is None or existing != last_user_content:
+                        await dao.add_message(conversation_id, "user", last_user_content, None)
+                    break
+
         graph = build_graph(self.db, self.user_id)
         truncated = _truncate_messages([m.model_dump() for m in req.messages])
         initial = build_initial_messages(truncated)

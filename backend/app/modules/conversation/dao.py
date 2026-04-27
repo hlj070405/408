@@ -73,6 +73,21 @@ class ConversationDAO:
         ).scalars().all()
         return list(rows)
 
+    async def get_last_user_message(self, conversation_id: int) -> Optional[str]:
+        """返回最近一条 user 消息的内容，用于去重。"""
+        row = (
+            await self.db.execute(
+                select(ConversationMessage.content)
+                .where(
+                    ConversationMessage.conversation_id == conversation_id,
+                    ConversationMessage.role == "user",
+                )
+                .order_by(ConversationMessage.id.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        return row
+
     async def get_with_messages(self, conversation_id: int) -> Optional[Conversation]:
         row = (
             await self.db.execute(
